@@ -72,3 +72,26 @@ One defect has many suggestions. One suggestion has at most one decision.
 - **suggestions:** `type` is duplicate, severity or team. For a duplicate, `value` is the other defect's id.
 - **decisions:** `action` is accepted, corrected or rejected. `reviewed` marks corrections that have been checked and may improve the copilot.
 - Missing details are found by checking for empty fields, so they need no table.
+
+## 5. API outline
+
+| Request | What it does | Story |
+|---|---|---|
+| `POST /defects/import` | Imports a file of defects and creates suggestions | US1 |
+| `POST /defects` | Reports one defect; returns questions for missing details | US4 |
+| `PATCH /defects/{id}` | Adds the missing details | US4 |
+| `GET /defects` | Lists defects; can be filtered by team | US6 |
+| `GET /defects/{id}` | Shows one defect with its suggestions and reasons | US2, US5, US6 |
+| `POST /suggestions/{id}/decision` | Accepts, corrects or rejects a suggestion | US3, US5, US6 |
+| `GET /report` | Shows acceptance by type, and mistakes on critical defects | US7 |
+| `GET /health`, `GET /metrics` | Show whether the app is running, and its usage | |
+
+Only the decision request can set a defect's severity, team or duplicate. No request closes, merges or routes a defect automatically.
+
+## 6. Three design decisions
+
+| Decision | Why | Rejected | Cost accepted |
+|---|---|---|---|
+| **One app, not many services** | One person builds it for 60 defects a week; simpler to test, deploy and fix | Separate services for each part | Parts cannot be scaled separately |
+| **Suggest from similar past defects** | The similar defects are the reason, so a person can check it | A trained classifier: gives an answer that is harder to explain | Weak when no similar defect exists, so it says "unsure" |
+| **Small local language model** | Free, private, and fits a small server | A large online model: costs money and sends data outside | Understands less; kept only if it beats the keyword baseline |

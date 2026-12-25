@@ -4,14 +4,9 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Architecture diagram, data model and API outline
+- [ ] Test strategy
 
 ## To do
-
-**Design**
-
-- [ ] Three design decisions, with the alternatives rejected
-- [ ] Test strategy
 
 **Set up**
 
@@ -59,3 +54,5 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] GitHub repository with planning documents
 - [x] Public defect dataset chosen
 - [x] Tech stack chosen
+- [x] Architecture diagram, data model and API outline
+- [x] Three design decisions, with the alternatives rejected
