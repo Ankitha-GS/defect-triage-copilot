@@ -4,14 +4,12 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Create the GitHub repository and commit the planning documents
+- [ ] Choose the tech stack
 
 ## To do
 
 **Design**
 
-- [ ] Choose the public defect dataset
-- [ ] Choose the tech stack
 - [ ] Architecture diagram, data model and API outline
 - [ ] Three design decisions, with the alternatives rejected
 - [ ] Test strategy
@@ -59,3 +57,5 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 - [x] Requirements note
 - [x] Task breakdown
+- [x] GitHub repository with planning documents
+- [x] Public defect dataset chosen

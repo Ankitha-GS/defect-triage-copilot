@@ -7,5 +7,6 @@ A copilot that shortens defect triage while a person stays in control. It finds 
 ## Documents
 
 - [Requirements](REQUIREMENTS.md)
+- [Design](DESIGN.md)
 - [Kanban board](KANBAN.md)
 - [AI use log](AI_USAGE.md)
