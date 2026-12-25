@@ -57,3 +57,18 @@ flowchart LR
 - **Suggestions** only recommends. It cannot close, merge or route a defect.
 - **Triage** is the only part that changes a defect, and only after a person confirms.
 - **Prepare data** runs separately, before the app is used, so the live app stays small.
+
+## 4. Data model
+
+One defect has many suggestions. One suggestion has at most one decision.
+
+| Table | Stores |
+|---|---|
+| **defects** | id, title, description, app_version, device, steps, severity, team, duplicate_of, status, meaning, created_at |
+| **suggestions** | id, defect_id, type, value, score, unsure, reason, created_at |
+| **decisions** | id, suggestion_id, action, final_value, reviewed, decided_at |
+
+- **defects:** `severity`, `team` and `duplicate_of` stay empty on a new defect until a person confirms them. `meaning` holds the numbers from the language model.
+- **suggestions:** `type` is duplicate, severity or team. For a duplicate, `value` is the other defect's id.
+- **decisions:** `action` is accepted, corrected or rejected. `reviewed` marks corrections that have been checked and may improve the copilot.
+- Missing details are found by checking for empty fields, so they need no table.
