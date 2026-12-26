@@ -4,13 +4,9 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Containers and infrastructure as code
+- [ ] Automated build and deploy pipeline, with "hello world" live
 
 ## To do
-
-**Set up**
-
-- [ ] Automated build and deploy pipeline, with "hello world" live
 
 **Build first**
 
@@ -56,3 +52,4 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Architecture diagram, data model and API outline
 - [x] Three design decisions, with the alternatives rejected
 - [x] Test strategy
+- [x] Containers and infrastructure as code

@@ -1,0 +1,10 @@
+# Infrastructure as code: describes the hosting, so it can be recreated from this file.
+services:
+  - type: web
+    name: defect-triage-copilot
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy only after the pipeline passes

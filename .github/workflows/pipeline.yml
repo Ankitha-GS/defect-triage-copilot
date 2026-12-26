@@ -1,0 +1,36 @@
+# Runs on every push. Render deploys only if everything here passes.
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install libraries
+        run: pip install -r requirements-dev.txt
+
+      - name: Run the tests
+        run: python -m pytest
+
+      - name: Build the Docker image
+        run: docker build -t triage-copilot .
+
+      - name: Start the container and check its health
+        run: |
+          docker run -d -p 8000:8000 --name app triage-copilot
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/health
