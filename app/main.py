@@ -1,5 +1,7 @@
 """Defect Triage Copilot: the web app starts here."""
 
+import logging
+import threading
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from pathlib import Path
@@ -22,6 +24,10 @@ from app.suggestions import suggest_all
 from app.triage import DecisionProblem, decide
 
 LARGEST_FILE = 5 * 1024 * 1024  # 5 MB
+log = logging.getLogger("uvicorn.error")
+
+# Only one check runs at a time, so that memory use stays within the free server's limit.
+one_at_a_time = threading.Lock()
 
 pages = Jinja2Templates(Path(__file__).with_name("templates"))
 
@@ -63,23 +69,36 @@ class Decision(BaseModel):
     value: str | None = Field(None, max_length=200)
 
 
-def save_and_check(db, defects):
+def save_and_check(defects):
     """Save new defects, then make suggestions for all that are unchecked."""
-    ids = database.add_defects(db, defects)
-    everything = database.defects_to_compare(db)
-    unchecked = [d for d in everything if d["numbers"] is None]
-    meaning = get_meaning_search()
-    for defect, numbers in zip(unchecked, meaning.numbers(unchecked)):
-        defect["numbers"] = numbers
-    suggestions = suggest_all(unchecked, everything, meaning)
-    database.save_suggestions(db, unchecked, suggestions)
+    with one_at_a_time, database.connect() as db:
+        ids = database.add_defects(db, defects)
+        others = database.defects_to_compare(db)
+        unchecked = [d for d in others if d["numbers"] is None]
+        meaning = get_meaning_search()
+        for defect, numbers in zip(unchecked, meaning.numbers(unchecked)):
+            defect["numbers"] = numbers
+        suggestions = suggest_all(unchecked, others, database.get_past(db), meaning)
+        database.save_suggestions(db, unchecked, suggestions)
     return ids
+
+
+def get_ready():
+    """Load the model and the past defects early, so the first report is not slow."""
+    try:
+        with one_at_a_time, database.connect() as db:
+            get_meaning_search()
+            database.get_past(db)
+        log.info("Ready to make suggestions.")
+    except Exception:  # the app still works: the first report loads them instead
+        log.exception("Could not get ready early.")
 
 
 @asynccontextmanager
 async def start(app):
-    """Runs once when the app starts."""
+    """Runs once when the app starts. Getting ready happens beside it."""
     database.create_tables()
+    threading.Thread(target=get_ready, daemon=True).start()
     yield
 
 
@@ -148,8 +167,7 @@ def report_defect(report: Report):
     defect = report.cleaned()
     if not defect["title"]:
         raise HTTPException(400, "Please say what went wrong.")
-    with database.connect() as db:
-        [defect_id] = save_and_check(db, [defect])
+    [defect_id] = save_and_check([defect])
     return {"id": defect_id, "questions": missing_questions(defect)}
 
 
@@ -173,8 +191,7 @@ def import_defects(file: UploadFile):
     except ImportProblem as problem:
         raise HTTPException(400, str(problem))
 
-    with database.connect() as db:
-        save_and_check(db, defects)
+    save_and_check(defects)
     return {"imported": len(defects)}
 
 

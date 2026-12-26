@@ -8,6 +8,8 @@ import numpy as np
 import psycopg
 from psycopg.rows import dict_row
 
+from app.suggestions import Past
+
 SCHEMA = Path(__file__).with_name("schema.sql")
 
 # Every column except the model's numbers, which people have no use for.
@@ -103,15 +105,12 @@ def get_suggestion(db, suggestion_id):
 
 
 def defects_to_compare(db):
-    """Return every defect in order of reporting, with its numbers if it has been checked.
+    """Return every defect that is not a past one, in order of reporting.
 
     Severity and team are only included when the copilot may learn from them:
-    for past defects, and for decisions that somebody has reviewed.
+    after somebody has reviewed the decision.
     """
-    version = db.execute(
-        "SELECT count(*) AS amount, max(id) AS newest FROM defects WHERE status = 'past'"
-    ).fetchone()
-    others = db.execute(
+    rows = db.execute(
         """SELECT id, title, description, meaning,
              CASE WHEN 'severity' = ANY(learn) THEN severity END AS severity,
              CASE WHEN 'team' = ANY(learn) THEN team END AS team
@@ -121,21 +120,26 @@ def defects_to_compare(db):
                  FROM defects WHERE status <> 'past') AS checked
            ORDER BY id"""
     ).fetchall()
-    defects = past_defects(version["amount"], version["newest"]) + [with_numbers(d) for d in others]
-    return sorted(defects, key=lambda d: d["id"])
+    return [with_numbers(row) for row in rows]
+
+
+def get_past(db):
+    """Return the past defects. They are read again only if they have changed."""
+    version = db.execute(
+        "SELECT count(*) AS amount, max(id) AS newest FROM defects WHERE status = 'past'"
+    ).fetchone()
+    return read_past(version["amount"], version["newest"])
 
 
 @lru_cache(maxsize=1)
-def past_defects(amount, newest):
-    """Read the past defects once and keep them, because there are thousands.
-
-    They are read again only if their amount or newest id changes.
-    """
+def read_past(amount, newest):
+    """Read and prepare the past defects, then keep them, because there are thousands."""
     with connect() as db:
         rows = db.execute(
-            "SELECT id, title, description, meaning, severity, team FROM defects WHERE status = 'past'"
+            """SELECT id, title, description, meaning, severity, team
+               FROM defects WHERE status = 'past' ORDER BY id"""
         )
-        return [with_numbers(row) for row in rows]
+        return Past([with_numbers(row) for row in rows])
 
 
 def with_numbers(defect):

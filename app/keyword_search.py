@@ -19,21 +19,20 @@ class KeywordSearch:
         try:
             self.vectorizer.fit(defect_text(d) for d in learn_from)
         except ValueError:  # the defects have no useful words at all
-            self.vectorizer = None
+            self.vectorizer.fit(["defect"])
+
+    def words(self, defects):
+        """One row for each defect: how much each word matters in it."""
+        return self.vectorizer.transform(defect_text(d) for d in defects)
 
     def scores(self, new_defects, past_defects):
         """Score every pair from 0 (no shared words) to 1 (same words)."""
-        if self.vectorizer is None:
-            return np.zeros((len(new_defects), len(past_defects)))
-        new = self.vectorizer.transform(defect_text(d) for d in new_defects)
-        past = self.vectorizer.transform(defect_text(d) for d in past_defects)
-        return (new @ past.T).toarray()
+        return (self.words(new_defects) @ self.words(past_defects).T).toarray()
 
     def shared_words(self, new, past, how_many=5):
         """The words both defects use, most telling first."""
-        if self.vectorizer is None:
-            return []
-        both = self.vectorizer.transform([defect_text(new), defect_text(past)]).toarray()
-        strength = both[0] * both[1]
+        rows = self.words([new, past])
+        both = rows[0].multiply(rows[1]).tocoo()  # only words that are in both
         names = self.vectorizer.get_feature_names_out()
-        return [str(names[i]) for i in np.argsort(-strength)[:how_many] if strength[i] > 0]
+        order = np.argsort(-both.data, kind="stable")[:how_many]
+        return [str(names[both.col[i]]) for i in order]

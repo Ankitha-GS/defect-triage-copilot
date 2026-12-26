@@ -25,7 +25,7 @@ class MeaningSearch:
     def numbers_of_texts(self, texts):
         """Turn each text into its row of numbers, scaled to length 1."""
         short = [text[:MAX_LETTERS] for text in texts]
-        rows = np.array(list(self.model.embed(short, batch_size=32)), dtype=np.float32)
+        rows = np.array(list(self.model.embed(short, batch_size=8)), dtype=np.float32)
         return rows / np.linalg.norm(rows, axis=1, keepdims=True)
 
     def numbers(self, defects):

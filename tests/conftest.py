@@ -41,8 +41,9 @@ def test_database():
 @pytest.fixture
 def client(test_database, monkeypatch):
     monkeypatch.setattr(main, "get_meaning_search", lambda: MeaningSearch(StandInModel()))
+    monkeypatch.setattr(main, "get_ready", lambda: None)  # tests load past defects themselves
     with TestClient(main.app) as test_client:
         with database.connect() as db:
             db.execute("TRUNCATE defects RESTART IDENTITY CASCADE")
-        database.past_defects.cache_clear()
+        database.read_past.cache_clear()
         yield test_client
