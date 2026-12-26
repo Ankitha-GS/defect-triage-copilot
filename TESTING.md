@@ -32,7 +32,16 @@ The riskiest parts are tested first and most. Results are added here as tests ar
 
 ## Results
 
-Not run yet.
+**Hand check of recorded duplicates:** 8 of 10 pairs looked right and 2 were unsure. See [LABEL_CHECK.md](LABEL_CHECK.md).
+
+**Accuracy on 3,432 newer defects, 412 of them duplicates, showing the top 3:**
+
+| Method | Duplicates found (recall) | Suggestions that were right (precision) | Critical duplicates missed |
+|---|---|---|---|
+| Keyword baseline | 39.8% | 1.9% | 52 of 73 |
+
+Precision is low because the baseline always shows 3 suggestions, even for the 88% of defects that are not duplicates.
+Run `python -m scripts.evaluate` to repeat this and list each critical defect missed.
 
 ## Known defects
 
