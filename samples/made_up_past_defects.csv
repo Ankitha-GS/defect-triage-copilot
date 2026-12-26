@@ -1,0 +1,31 @@
+title,description,severity,team
+Checkout crashes after choosing a card,The app crashes on the checkout page as soon as a saved card is chosen. Payment is not taken.,high,Payments
+Payment button does nothing,"Pressing the pay button has no effect, so the order cannot be paid.",high,Payments
+Customers charged twice for one order,Two payments are taken for the same order when the network is slow.,critical,Payments
+App closes during payment,The app closes while the payment is being processed and the order is lost.,high,Payments
+Card details rejected with no reason,"A valid card is refused at checkout with the message ""error"".",high,Payments
+Refund shows the wrong currency,A refund in euros is shown in dollars on the receipt.,medium,Payments
+Receipt has a spelling mistake,"The payment receipt says ""recieved"" instead of ""received"".",low,Payments
+Cannot pay with a gift card,The gift card is accepted but the total to pay does not change.,medium,Payments
+Search results load slowly,Search takes about eight seconds to show results for common words.,medium,Search
+Search finds nothing for plural words,"Searching for ""shoes"" gives no results, but ""shoe"" works.",medium,Search
+Search page crashes on special characters,Typing a percent sign in the search box closes the app.,high,Search
+Filters reset when going back,"After opening a product and going back to the search results, the filters are gone.",medium,Search
+Search suggestions cover the keyboard,The list of suggestions is drawn on top of the keyboard on small screens.,low,Search
+Sort by price is in the wrong order,"Results sorted by price show expensive items first when ""low to high"" is chosen.",medium,Search
+Search icon is slightly off centre,The search icon sits a little too low in its box.,low,Search
+Cannot log in after changing password,Logging in with the new password fails until the app is installed again.,high,Login
+Users see another person's account after login,"After logging in, the profile of a different customer is shown.",critical,Login
+Login code arrives late,The login code sent by text message arrives after it has expired.,medium,Login
+Login page is blank,After an update the login page is completely white and nobody can log in.,critical,Login
+Password box hides the last letter,The last letter typed in the password box is cut off at the edge.,low,Login
+App logs out every few minutes,The user is logged out again and again while using the app.,high,Login
+Fingerprint login stops working,Fingerprint login fails after the phone restarts. The password still works.,medium,Login
+Order status never changes,"The order stays on ""preparing"" after it has been delivered.",medium,Orders
+Order history is empty,Past orders are missing from the order history page.,high,Orders
+Cannot cancel an order,The cancel button on an order shows an error and the order is still sent.,high,Orders
+Delivery address is mixed up,The order is sent to an old address although a new one was chosen.,high,Orders
+All orders deleted after update,After updating the app every saved order is gone and cannot be recovered.,critical,Orders
+Order number is cut off,The last digits of the order number are hidden on small screens.,low,Orders
+Delivery date shows yesterday,New orders show a delivery date in the past.,medium,Orders
+Wrong colour on the order status label,"The ""delivered"" label is grey instead of green.",low,Orders

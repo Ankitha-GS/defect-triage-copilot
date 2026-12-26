@@ -17,7 +17,9 @@
 
 **How it is used:** only defects from 2007 to 2011, to suit free hosting. Feature requests are left out because they are not defects. Defects before 2010 (14,888) are used for building; newer ones (3,432, including 412 duplicates and 257 critical or blocker) only for testing. Email addresses, and names in folder paths and author tags, are removed.
 
-**Limits:** names typed inside ordinary sentences cannot all be detected. The defects are old, and about 68% are rated "normal". BugRepo has no formal licence file, although it states that its reports are public for research. The full data is not stored in this repository.
+**On the live site:** older defects are loaded for comparison, except those with a possible person's name (560 left out). 30 made-up shop defects are added for the demo and labelled "Made up"; they are never used in accuracy results.
+
+**Limits:** unusual names and nicknames typed inside ordinary sentences cannot all be found. The defects are old, and about 68% are rated "normal". BugRepo has no formal licence file, although it states that its reports are public for research. The full data is not stored in this repository.
 
 ## 2. Tech stack
 
@@ -66,13 +68,15 @@ One defect has many suggestions. One suggestion has at most one decision.
 
 | Table | Stores |
 |---|---|
-| **defects** | id, title, description, app_version, device, steps, severity, team, duplicate_of, status, meaning, created_at |
-| **suggestions** | id, defect_id, type, value, score, unsure, reason, new_part, past_part, created_at |
+| **defects** | id, title, description, app_version, device, steps, severity, team, duplicate_of, status, source, meaning, created_at |
+| **suggestions** | id, defect_id, type, value, score, unsure, reason, new_part, past_part, evidence, created_at |
 | **decisions** | id, suggestion_id, action, final_value, reviewed, decided_at |
 
 - **defects:** `severity`, `team` and `duplicate_of` stay empty on a new defect until a person confirms them. `meaning` holds the numbers from the language model.
 - **suggestions:** `type` is duplicate, severity or team. For a duplicate, `value` is the other defect's id, and `new_part` and `past_part` are the matching parts.
 - **decisions:** `action` is accepted, corrected or rejected. `reviewed` marks corrections that have been checked and may improve the copilot.
+- Severity has four levels: critical (blocker, critical in the data), high (major), medium (normal) and low (minor, trivial).
+- `evidence` lists the similar defects behind a severity or team suggestion.
 - Missing details are found by checking for empty fields, so they need no table.
 
 ## 5. API outline

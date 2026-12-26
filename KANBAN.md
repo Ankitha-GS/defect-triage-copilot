@@ -4,15 +4,9 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Check for people's names before the data goes online
+- [ ] US7 Accuracy report
 
 ## To do
-
-**Then add**
-
-- [ ] US5 Suggest severity
-- [ ] US6 Suggest owning team
-- [ ] US7 Accuracy report
 
 **Prove**
 
@@ -53,3 +47,6 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] US2 Suggest duplicates with reasons, or say unsure
 - [x] US3 Accept or reject
 - [x] US4 Ask for missing details
+- [x] Check for people's names before the data goes online
+- [x] US5 Suggest severity
+- [x] US6 Suggest owning team

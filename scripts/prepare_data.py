@@ -27,6 +27,12 @@ SEVERITY_URL = (
 FIRST_DAY = "2007-01-01"  # older defects are left out to suit free hosting
 SPLIT_DAY = "2010-01-01"  # before this: build with it. From this day: test with it
 
+# The six levels in the data become the four we use.
+LEVELS = {
+    "blocker": "critical", "critical": "critical", "major": "high",
+    "normal": "medium", "minor": "low", "trivial": "low",
+}
+
 RAW = Path("data/raw")
 OUT = Path("data/processed")
 COLUMNS = [
@@ -90,7 +96,7 @@ def build_defects(rows, severities, first_day=FIRST_DAY):
             "title": clean_text(row["Title"]),
             "description": clean_text(row["Description"]),
             "app_version": row["Version"].strip(),
-            "severity": severity,
+            "severity": LEVELS[severity],
             "team": clean_team(row["Component"]),
             "created_at": created,
         })
@@ -131,7 +137,7 @@ def main():
     for name, part in (("older", older), ("newer", newer)):
         save(part, OUT / f"{name}.csv")
         duplicates = sum(bool(d["duplicate_of"]) for d in part)
-        critical = sum(d["severity"] in ("critical", "blocker") for d in part)
+        critical = sum(d["severity"] == "critical" for d in part)
         print(f"{name}: {len(part)} defects, {duplicates} duplicates, {critical} critical")
 
 

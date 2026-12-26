@@ -10,23 +10,34 @@
     <p id="message" role="status"></p>
   </form>
 
-  <h2>Defects</h2>
+  <h2>Defects{% if team %} for {{ team }}{% endif %}</h2>
+  {% if teams %}
+  <form>
+    <label for="team">Show defects sent to</label>
+    <select id="team" name="team">
+      <option value="">All teams</option>
+      {% for name in teams %}<option {{ "selected" if name == team }}>{{ name }}</option>{% endfor %}
+    </select>
+    <button>Show</button>
+  </form>
+  {% endif %}
   {% if defects %}
   <table>
-    <tr><th>ID</th><th>Title</th><th>Description</th><th>Possible duplicates</th><th>Status</th></tr>
+    <tr><th>ID</th><th>Title</th><th>Severity</th><th>Team</th><th>Possible duplicates</th><th>Status</th></tr>
     {% for defect in defects %}
     <tr>
       <td>{{ defect.id }}</td>
       <td><a href="/review/{{ defect.id }}">{{ defect.title }}</a>
         {% if defect.questions %}<br><small>Details missing: {{ defect.questions | length }}</small>{% endif %}</td>
-      <td>{{ defect.description | truncate(150) }}</td>
+      <td>{{ (defect.severity or "Not confirmed") | capitalize }}</td>
+      <td>{{ defect.team or "Not confirmed" }}</td>
       <td>{{ defect.possible_duplicates or "Unsure" }}</td>
       <td>{% if defect.duplicate_of %}Duplicate of {{ defect.duplicate_of }}{% else %}{{ defect.status | capitalize }}{% endif %}</td>
     </tr>
     {% endfor %}
   </table>
   {% else %}
-  <p>No defects yet. Import a file to begin.</p>
+  <p>{% if team %}No defects have been sent to this team.{% else %}No defects yet. Import a file to begin.{% endif %}</p>
   {% endif %}
 
   <script>

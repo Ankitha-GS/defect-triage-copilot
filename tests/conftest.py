@@ -44,4 +44,5 @@ def client(test_database, monkeypatch):
     with TestClient(main.app) as test_client:
         with database.connect() as db:
             db.execute("TRUNCATE defects RESTART IDENTITY CASCADE")
+        database.past_defects.cache_clear()
         yield test_client

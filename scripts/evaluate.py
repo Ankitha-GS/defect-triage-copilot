@@ -5,15 +5,16 @@ Run it with:  python -m scripts.evaluate
 
 import csv
 import sys
+from collections import Counter
 
 import numpy as np
 
 from app.duplicates import CUTOFF, mix, top_matches
 from app.keyword_search import KeywordSearch
 from app.meaning_search import MeaningSearch
+from app.similar import severity_weights, suggest_label
 from scripts.prepare_data import OUT
 
-CRITICAL = ("critical", "blocker")
 PRACTICE_DAY = "2009-01-01"  # older defects from this day are used to choose settings
 SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
 CUTOFFS = (0.0, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.8)
@@ -51,9 +52,9 @@ def evaluate(older, newer, score_method, cutoff=0.0):
         "precision": correct / shown if shown else 0.0,
         "unsure": unsure / len(newer),
         "shown_per_defect": shown / len(newer),
-        "missed_critical": [d for d in missed if d["severity"] in CRITICAL],
+        "missed_critical": [d for d in missed if d["severity"] == "critical"],
         "critical": sum(
-            bool(d["duplicate_of"]) and d["severity"] in CRITICAL for d in newer
+            bool(d["duplicate_of"]) and d["severity"] == "critical" for d in newer
         ),
     }
 
@@ -116,6 +117,47 @@ def choose_share(older, numbers):
     return best
 
 
+def evaluate_label(kind, older, newer, all_scores):
+    """Suggest a severity or team for each newer defect, from older defects only."""
+    weights = severity_weights(older) if kind == "severity" else None
+    return [
+        suggest_label(defect, kind, older, all_scores[row][: len(older)], weights)["value"]
+        for row, defect in enumerate(newer)
+    ]
+
+
+def show_label(kind, name, newer, answers):
+    given = [(d, a) for d, a in zip(newer, answers) if a]
+    right = sum(d[kind] == a for d, a in given)
+    print(f"  {name:<32} right {right / len(given):>5.1%}, unsure {1 - len(given) / len(newer):.1%}")
+
+
+def show_labels(older, newer, keyword, mixed):
+    """Compare severity and team suggestions with two simple methods."""
+    for kind in ("team", "severity"):
+        print(f"\n{kind.capitalize()}, on {len(newer)} newer defects")
+        usual = Counter(d[kind] for d in older).most_common(1)[0][0]
+        answers = {
+            f"Always {usual}": [usual] * len(newer),
+            "Keyword baseline": evaluate_label(kind, older, newer, keyword),
+            "The copilot": evaluate_label(kind, older, newer, mixed),
+        }
+        for name, given in answers.items():
+            show_label(kind, name, newer, given)
+
+    print("\nWhat was suggested for the critical defects")
+    for name, given in answers.items():
+        counts = Counter(a or "unsure" for d, a in zip(newer, given) if d["severity"] == "critical")
+        print(f"  {name:<32}", ", ".join(f"{level} {n}" for level, n in counts.most_common()))
+    flagged = [d for d, a in zip(newer, given) if a == "critical"]
+    correct = sum(d["severity"] == "critical" for d in flagged)
+    print(f"  The copilot called {len(flagged)} defects critical, and {correct} of them were.")
+    print("\nCritical defects the copilot called medium or low")
+    for defect, answer in zip(newer, given):
+        if defect["severity"] == "critical" and answer in ("medium", "low"):
+            print(f"    {defect['id']} ({answer}): {defect['title'][:75]}")
+
+
 def main():
     older, newer = load("older"), load("newer")
     numbers = load_numbers(older + newer)
@@ -131,6 +173,7 @@ def main():
     print(f"  Suggestions shown per defect: {final['shown_per_defect']:.2f}")
     for defect in missed:
         print(f"    {defect['id']}: {defect['title'][:80]}")
+    show_labels(older, newer, keyword, mixed)
 
 
 if __name__ == "__main__":

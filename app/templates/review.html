@@ -7,6 +7,10 @@
   <p>Confirmed as a duplicate of <a href="/review/{{ defect.duplicate_of }}">defect {{ defect.duplicate_of }}</a>.</p>
   {% endif %}
 
+  {% if defect.status == "past" %}
+  <p>This is a past defect, used for comparison. Source: {{ defect.source }}. Severity: {{ defect.severity }}. Team: {{ defect.team }}.</p>
+  <div class="text">{{ defect.description }}</div>
+  {% else %}
   <p id="message" role="alert"></p>
 
   <h2>Details</h2>
@@ -28,20 +32,44 @@
   </form>
   {% endif %}
 
+  {% for suggestion in defect.suggestions if suggestion.type != "duplicate" %}
+  <h2>{{ suggestion.type | capitalize }}</h2>
+  <div class="card">
+    <p><strong>{{ "Unsure" if suggestion.unsure else "Suggested: " ~ suggestion.value }}.</strong> {{ suggestion.reason }}</p>
+    {% if suggestion.similar %}
+    <p>Similar earlier defects:</p>
+    <ul>
+      {% for past in suggestion.similar %}
+      <li><a href="/review/{{ past.id }}">{{ past.title }}</a> ({{ past[suggestion.type] }}; {{ past.source or "reported here" }})</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <p class="choice">
+      {% set current = defect[suggestion.type] or suggestion.value %}
+      <label for="choice-{{ suggestion.id }}">{% if suggestion.decision %}<strong>You {{ suggestion.decision }} this.</strong>{% else %}Your decision:{% endif %}</label>
+      <select id="choice-{{ suggestion.id }}">
+        {% if not current %}<option value="">Choose</option>{% endif %}
+        {% for name in choices[suggestion.type] %}<option {{ "selected" if name == current }}>{{ name }}</option>{% endfor %}
+      </select>
+      <button data-label="{{ suggestion.id }}" data-suggested="{{ suggestion.value or "" }}">Confirm {{ suggestion.type }}</button>
+    </p>
+  </div>
+  {% endfor %}
+
   <h2>Possible duplicates</h2>
   {% for suggestion in defect.suggestions if suggestion.type == "duplicate" %}
   <div class="card">
     {% if suggestion.unsure %}
     <p><strong>Unsure.</strong> {{ suggestion.reason }}</p>
     {% else %}
-    <p><strong>Match score {{ "%.2f" | format(suggestion.score) }}.</strong> {{ suggestion.reason }} The closest parts are highlighted.</p>
+    <p><strong>Match score {{ "%.2f" | format(suggestion.score) }}.</strong> {{ suggestion.reason }} The closest parts are highlighted.{% if suggestion.match.source %} Source of the earlier defect: {{ suggestion.match.source }}.{% endif %}</p>
     <div class="sides">
       <div>
         <h3>This defect: {{ defect.title | highlight(suggestion.new_part) }}</h3>
         <div class="text">{{ defect.description | highlight(suggestion.new_part) }}</div>
       </div>
       <div>
-        <h3>Defect {{ suggestion.match.id }}: {{ suggestion.match.title | highlight(suggestion.past_part) }}</h3>
+        <h3><a href="/review/{{ suggestion.match.id }}">Defect {{ suggestion.match.id }}</a>: {{ suggestion.match.title | highlight(suggestion.past_part) }}</h3>
         <div class="text">{{ suggestion.match.description | highlight(suggestion.past_part) }}</div>
       </div>
     </div>
@@ -60,7 +88,17 @@
   <p>This defect has not been checked yet. It will be checked at the next import.</p>
   {% endfor %}
 
+  {% endif %}
+
   <script>
+    // Same choice as suggested: accepted. A different choice: corrected.
+    for (const button of document.querySelectorAll("button[data-label]")) {
+      button.addEventListener("click", async () => {
+        const value = document.getElementById(`choice-${button.dataset.label}`).value;
+        const action = value && value === button.dataset.suggested ? "accepted" : "corrected";
+        if (await send("POST", `/suggestions/${button.dataset.label}/decision`, { action, value })) location.reload();
+      });
+    }
     for (const button of document.querySelectorAll("button[data-id]")) {
       button.addEventListener("click", async () => {
         button.disabled = true;

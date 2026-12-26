@@ -7,8 +7,6 @@ import re
 
 import numpy as np
 
-from app.keyword_search import KeywordSearch
-
 TOP = 3  # how many possible duplicates we show
 CUTOFF = 0.5  # a match that scores below this is too weak to show
 MEANING_SHARE = 0.75  # meaning counts 75%, shared words 25%
@@ -42,38 +40,26 @@ def closest_parts(new, past, meaning):
     return new_parts[row], past_parts[column]
 
 
-def suggest_duplicates(new_defects, all_defects, meaning):
-    """Return the suggestions for each new defect.
+def suggest_duplicates(new, earlier, scores, keyword, meaning):
+    """Return up to 3 likely duplicates of one new defect, or one "unsure"."""
+    if not earlier:
+        return [unsure(new, "There are no earlier defects to compare with.")]
+    matches = top_matches(scores, cutoff=CUTOFF)
+    if not matches:
+        return [unsure(new, f"No earlier defect is similar enough. The best match scored {scores.max():.2f}, and {CUTOFF} is needed.")]
 
-    all_defects is in the order of reporting and includes the new ones. Each
-    defect has its "numbers". A defect is only compared with earlier ones.
-    """
-    keyword = KeywordSearch(all_defects)
-    keyword_scores = keyword.scores(new_defects, all_defects)
-    numbers = np.array([d["numbers"] for d in all_defects])
     suggestions = []
-
-    for row, new in enumerate(new_defects):
-        earlier = [i for i, d in enumerate(all_defects) if d["id"] < new["id"]]
-        if not earlier:
-            suggestions.append(unsure(new, "There are no earlier defects to compare with."))
-            continue
-        scores = mix(keyword_scores[row][earlier], numbers[earlier] @ new["numbers"])
-        matches = top_matches(scores, cutoff=CUTOFF)
-        if not matches:
-            reason = f"No earlier defect is similar enough. The best match scored {scores.max():.2f}, and {CUTOFF} is needed."
-            suggestions.append(unsure(new, reason))
-        for match in matches:
-            past = all_defects[earlier[match]]
-            words = keyword.shared_words(new, past)
-            new_part, past_part = closest_parts(new, past, meaning)
-            suggestions.append({
-                "defect_id": new["id"], "type": "duplicate", "value": str(past["id"]),
-                "score": float(scores[match]), "unsure": False,
-                "reason": f"Shared words: {', '.join(words)}." if words
-                          else "Different words, but a similar meaning.",
-                "new_part": new_part, "past_part": past_part,
-            })
+    for match in matches:
+        past = earlier[match]
+        words = keyword.shared_words(new, past)
+        new_part, past_part = closest_parts(new, past, meaning)
+        suggestions.append({
+            "defect_id": new["id"], "type": "duplicate", "value": str(past["id"]),
+            "score": float(scores[match]), "unsure": False,
+            "reason": f"Shared words: {', '.join(words)}." if words
+                      else "Different words, but a similar meaning.",
+            "new_part": new_part, "past_part": past_part, "evidence": [],
+        })
     return suggestions
 
 
@@ -81,4 +67,5 @@ def unsure(defect, reason):
     return {
         "defect_id": defect["id"], "type": "duplicate", "value": None, "score": None,
         "unsure": True, "reason": reason, "new_part": None, "past_part": None,
+        "evidence": [],
     }

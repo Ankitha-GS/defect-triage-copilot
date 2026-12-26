@@ -2,9 +2,9 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import Body, FastAPI, HTTPException, Request, UploadFile
+from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -13,10 +13,11 @@ from pydantic import BaseModel, Field
 from app import database
 from app.cleaning import clean_text
 from app.details import missing_questions
-from app.duplicates import suggest_duplicates
 from app.importing import ImportProblem, read_defects
 from app.meaning_search import get_meaning_search
-from app.triage import DecisionProblem, decide_duplicate
+from app.similar import SEVERITIES
+from app.suggestions import suggest_all
+from app.triage import DecisionProblem, decide
 
 LARGEST_FILE = 5 * 1024 * 1024  # 5 MB
 
@@ -53,15 +54,22 @@ class Report(Details):
     description: str = Field("", max_length=20000)
 
 
+class Decision(BaseModel):
+    """What a person decided. A correction needs the right value."""
+
+    action: Literal["accepted", "corrected", "rejected"]
+    value: str | None = Field(None, max_length=200)
+
+
 def save_and_check(db, defects):
-    """Save new defects, then suggest duplicates for all that are unchecked."""
+    """Save new defects, then make suggestions for all that are unchecked."""
     ids = database.add_defects(db, defects)
     everything = database.defects_to_compare(db)
     unchecked = [d for d in everything if d["numbers"] is None]
     meaning = get_meaning_search()
     for defect, numbers in zip(unchecked, meaning.numbers(unchecked)):
         defect["numbers"] = numbers
-    suggestions = suggest_duplicates(unchecked, everything, meaning)
+    suggestions = suggest_all(unchecked, everything, meaning)
     database.save_suggestions(db, unchecked, suggestions)
     return ids
 
@@ -77,15 +85,21 @@ app = FastAPI(title="Defect Triage Copilot", lifespan=start)
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request):
-    """Show the import form and the list of defects."""
-    return pages.TemplateResponse(request, "home.html", {"defects": list_defects()})
+def home(request: Request, team: str | None = None):
+    """Show the import form and the list of defects, for one team or for all."""
+    with database.connect() as db:
+        teams = database.list_teams(db)
+    content = {"defects": list_defects(team or None), "teams": teams, "team": team}
+    return pages.TemplateResponse(request, "home.html", content)
 
 
 @app.get("/review/{defect_id}", response_class=HTMLResponse)
 def review(request: Request, defect_id: int):
-    """Show one defect beside its possible duplicates."""
-    return pages.TemplateResponse(request, "review.html", {"defect": get_defect(defect_id)})
+    """Show one defect with every suggestion and its reason."""
+    with database.connect() as db:
+        teams = database.list_teams(db)
+    content = {"defect": get_defect(defect_id), "choices": {"severity": SEVERITIES, "team": teams}}
+    return pages.TemplateResponse(request, "review.html", content)
 
 
 @app.get("/report-a-defect", response_class=HTMLResponse)
@@ -95,9 +109,9 @@ def report_page(request: Request):
 
 
 @app.get("/defects")
-def list_defects():
+def list_defects(team: str | None = None):
     """Return the newest defects, with the questions still open for each."""
-    defects = database.list_defects()
+    defects = database.list_defects(team)
     for defect in defects:
         defect["questions"] = missing_questions(defect)
     return defects
@@ -135,7 +149,7 @@ def add_details(defect_id: int, details: Details):
 
 @app.post("/defects/import", status_code=201)
 def import_defects(file: UploadFile):
-    """Import a CSV file of defects and suggest duplicates for each one."""
+    """Import a CSV file of defects and make suggestions for each one."""
     content = file.file.read(LARGEST_FILE + 1)
     if len(content) > LARGEST_FILE:
         raise HTTPException(413, "The file is larger than 5 MB.")
@@ -150,20 +164,17 @@ def import_defects(file: UploadFile):
 
 
 @app.post("/suggestions/{suggestion_id}/decision")
-def decide(
-    suggestion_id: int,
-    action: Annotated[Literal["accepted", "rejected"], Body(embed=True)],
-):
+def save_decision(suggestion_id: int, decision: Decision):
     """Save a person's decision about one suggestion."""
     with database.connect() as db:
         suggestion = database.get_suggestion(db, suggestion_id) if 0 < suggestion_id < 2**31 else None
         if suggestion is None:
             raise HTTPException(404, "There is no suggestion with this ID.")
         try:
-            decide_duplicate(db, suggestion, action)
+            decide(db, suggestion, decision.action, decision.value, database.list_teams(db))
         except DecisionProblem as problem:
             raise HTTPException(409, str(problem))
-    return {"decision": action}
+    return {"decision": decision.action}
 
 
 @app.get("/health")

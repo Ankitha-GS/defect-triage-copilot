@@ -9,7 +9,8 @@ def send(client, *titles):
 
 
 def suggestions(client, defect_id):
-    return client.get(f"/defects/{defect_id}").json()["suggestions"]
+    found = client.get(f"/defects/{defect_id}").json()["suggestions"]
+    return [s for s in found if s["type"] == "duplicate"]
 
 
 def test_a_duplicate_in_different_words_is_found(client):

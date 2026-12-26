@@ -8,7 +8,7 @@ def two_matches(client):
     """Three reports of a crash. The third has two suggested duplicates."""
     text = "title\nCrash on checkout\nApp closes\nPayment crash\n"
     client.post("/defects/import", files={"file": ("d.csv", text)})
-    return [s["id"] for s in get(client)["suggestions"]]
+    return [s["id"] for s in get(client)["suggestions"] if s["type"] == "duplicate"]
 
 
 def get(client, defect_id=3):

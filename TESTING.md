@@ -62,6 +62,24 @@ The chosen method counts meaning as 75% and keywords as 25%. This mix was picked
 - About 97% of suggestions shown are wrong, partly because 88% of defects have no recorded duplicate. A person must check each one.
 - It says unsure less often on the newer defects (11.8%) than on the practice defects (17.0%). The cutoff was not changed after seeing this, to keep the test fair.
 
+**Severity and team, on the same 3,432 newer defects.** "Right" counts only the answers given, not the unsure ones:
+
+| Method | Team: right | Team: unsure | Severity: right | Severity: unsure |
+|---|---|---|---|---|
+| Always the most common answer | 17.0% | 0% | 73.1% | 0% |
+| Keyword baseline | 65.4% | 57.8% | 61.6% | 51.9% |
+| **The copilot** | **81.6%** | **33.5%** | **64.2%** | **10.4%** |
+
+**What was suggested for the 257 critical defects:**
+
+| Method | Critical | High | Medium | Low | Unsure |
+|---|---|---|---|---|---|
+| Always medium | 0 | 0 | 257 | 0 | 0 |
+| Keyword baseline | 37 | 16 | 65 | 3 | 136 |
+| **The copilot** | **119** | **23** | **77** | **3** | **35** |
+
+Always answering "medium" is right more often overall, but it misses every critical defect. We accept a lower overall score to find more of them. The copilot called 347 defects critical, and 119 of them were. It called 80 critical defects medium or low; `python -m scripts.evaluate` lists each one. A person confirms every severity.
+
 **Memory:** the app with keyword search and the language model used at most 344 to 362 MB of the 512 MB limit, checked with `python -m scripts.check_memory`.
 
 Run `python -m scripts.evaluate` to repeat this and list each critical defect missed.
