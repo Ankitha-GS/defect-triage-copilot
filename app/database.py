@@ -29,12 +29,16 @@ def create_tables():
 
 
 def add_defects(db, defects):
-    with db.cursor() as cursor:
-        cursor.executemany(
+    """Save new defects and return their ids."""
+    return [
+        db.execute(
             """INSERT INTO defects (title, description, app_version, device, steps)
-               VALUES (%(title)s, %(description)s, %(app_version)s, %(device)s, %(steps)s)""",
-            defects,
-        )
+               VALUES (%(title)s, %(description)s, %(app_version)s, %(device)s, %(steps)s)
+               RETURNING id""",
+            defect,
+        ).fetchone()["id"]
+        for defect in defects
+    ]
 
 
 def list_defects():
@@ -65,6 +69,18 @@ def get_defect(defect_id):
                         f"SELECT {DEFECT} FROM defects WHERE id = %s", [int(suggestion["value"])]
                     ).fetchone()
         return defect
+
+
+def add_details(db, defect_id, details):
+    """Save the details that were given. Details left empty are not changed."""
+    db.execute(
+        """UPDATE defects SET
+             app_version = COALESCE(NULLIF(%(app_version)s, ''), app_version),
+             device = COALESCE(NULLIF(%(device)s, ''), device),
+             steps = COALESCE(NULLIF(%(steps)s, ''), steps)
+           WHERE id = %(id)s""",
+        {**details, "id": defect_id},
+    )
 
 
 def get_suggestion(db, suggestion_id):

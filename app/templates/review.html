@@ -7,8 +7,28 @@
   <p>Confirmed as a duplicate of <a href="/review/{{ defect.duplicate_of }}">defect {{ defect.duplicate_of }}</a>.</p>
   {% endif %}
 
-  <h2>Possible duplicates</h2>
   <p id="message" role="alert"></p>
+
+  <h2>Details</h2>
+  {% for name, value in (("App version", defect.app_version), ("Device", defect.device), ("Steps", defect.steps)) if value %}
+  <p><strong>{{ name }}:</strong> {{ value }}</p>
+  {% endfor %}
+  {% if defect.questions %}
+  <form id="details">
+    <strong>This defect is missing some details.</strong>
+    {% for field, question in defect.questions.items() %}
+    <label for="{{ field }}">{{ question }}</label>
+    {% if field == "steps" %}
+    <textarea id="{{ field }}" name="{{ field }}" rows="3" maxlength="5000"></textarea>
+    {% else %}
+    <input id="{{ field }}" name="{{ field }}" maxlength="200">
+    {% endif %}
+    {% endfor %}
+    <button>Save details</button>
+  </form>
+  {% endif %}
+
+  <h2>Possible duplicates</h2>
   {% for suggestion in defect.suggestions if suggestion.type == "duplicate" %}
   <div class="card">
     {% if suggestion.unsure %}
@@ -41,27 +61,18 @@
   {% endfor %}
 
   <script>
-    // Send the decision to the API, then show the result or the problem.
     for (const button of document.querySelectorAll("button[data-id]")) {
       button.addEventListener("click", async () => {
-        const message = document.getElementById("message");
-        message.textContent = "";
         button.disabled = true;
-        try {
-          const reply = await fetch(`/suggestions/${button.dataset.id}/decision`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: button.dataset.action }),
-          });
-          if (reply.ok) return location.reload();
-          const problem = await reply.json();
-          message.textContent = typeof problem.detail === "string" ? problem.detail : "The decision was not saved.";
-        } catch {
-          message.textContent = "The decision was not saved. Please try again.";
-        }
+        const saved = await send("POST", `/suggestions/${button.dataset.id}/decision`, { action: button.dataset.action });
+        if (saved) location.reload();
         button.disabled = false;
-        message.scrollIntoView({ block: "center" });
       });
     }
+    document.getElementById("details")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const answers = Object.fromEntries(new FormData(event.target));
+      if (await send("PATCH", "/defects/{{ defect.id }}", answers)) location.reload();
+    });
   </script>
 {% endblock %}

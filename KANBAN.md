@@ -10,7 +10,6 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 **Then add**
 
-- [ ] US4 Ask for missing details
 - [ ] US5 Suggest severity
 - [ ] US6 Suggest owning team
 - [ ] US7 Accuracy report
@@ -53,3 +52,4 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Smarter duplicate finder: test the small language model against the baseline
 - [x] US2 Suggest duplicates with reasons, or say unsure
 - [x] US3 Accept or reject
+- [x] US4 Ask for missing details

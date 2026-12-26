@@ -8,8 +8,11 @@ from fastapi import Body, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
+from pydantic import BaseModel, Field
 
 from app import database
+from app.cleaning import clean_text
+from app.details import missing_questions
 from app.duplicates import suggest_duplicates
 from app.importing import ImportProblem, read_defects
 from app.meaning_search import get_meaning_search
@@ -31,6 +34,38 @@ def highlight(text, part):
 pages.env.filters["highlight"] = highlight
 
 
+class Details(BaseModel):
+    """The details a tester can add to a defect."""
+
+    app_version: str = Field("", max_length=200)
+    device: str = Field("", max_length=200)
+    steps: str = Field("", max_length=5000)
+
+    def cleaned(self):
+        """Every answer, with personal details removed."""
+        return {name: clean_text(value.replace("\x00", "")) for name, value in self.model_dump().items()}
+
+
+class Report(Details):
+    """A new defect from a tester."""
+
+    title: str = Field(max_length=300)
+    description: str = Field("", max_length=20000)
+
+
+def save_and_check(db, defects):
+    """Save new defects, then suggest duplicates for all that are unchecked."""
+    ids = database.add_defects(db, defects)
+    everything = database.defects_to_compare(db)
+    unchecked = [d for d in everything if d["numbers"] is None]
+    meaning = get_meaning_search()
+    for defect, numbers in zip(unchecked, meaning.numbers(unchecked)):
+        defect["numbers"] = numbers
+    suggestions = suggest_duplicates(unchecked, everything, meaning)
+    database.save_suggestions(db, unchecked, suggestions)
+    return ids
+
+
 @asynccontextmanager
 async def start(app):
     """Runs once when the app starts."""
@@ -44,7 +79,7 @@ app = FastAPI(title="Defect Triage Copilot", lifespan=start)
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     """Show the import form and the list of defects."""
-    return pages.TemplateResponse(request, "home.html", {"defects": database.list_defects()})
+    return pages.TemplateResponse(request, "home.html", {"defects": list_defects()})
 
 
 @app.get("/review/{defect_id}", response_class=HTMLResponse)
@@ -53,9 +88,19 @@ def review(request: Request, defect_id: int):
     return pages.TemplateResponse(request, "review.html", {"defect": get_defect(defect_id)})
 
 
+@app.get("/report-a-defect", response_class=HTMLResponse)
+def report_page(request: Request):
+    """Show the form where a tester reports a defect."""
+    return pages.TemplateResponse(request, "report.html")
+
+
 @app.get("/defects")
 def list_defects():
-    return database.list_defects()
+    """Return the newest defects, with the questions still open for each."""
+    defects = database.list_defects()
+    for defect in defects:
+        defect["questions"] = missing_questions(defect)
+    return defects
 
 
 @app.get("/defects/{defect_id}")
@@ -64,7 +109,28 @@ def get_defect(defect_id: int):
     defect = database.get_defect(defect_id) if 0 < defect_id < 2**31 else None
     if defect is None:
         raise HTTPException(404, "There is no defect with this ID.")
+    defect["questions"] = missing_questions(defect)
     return defect
+
+
+@app.post("/defects", status_code=201)
+def report_defect(report: Report):
+    """Save one defect from a tester, and return questions for missing details."""
+    defect = report.cleaned()
+    if not defect["title"]:
+        raise HTTPException(400, "Please say what went wrong.")
+    with database.connect() as db:
+        [defect_id] = save_and_check(db, [defect])
+    return {"id": defect_id, "questions": missing_questions(defect)}
+
+
+@app.patch("/defects/{defect_id}")
+def add_details(defect_id: int, details: Details):
+    """Add the missing details, and return any questions that remain."""
+    get_defect(defect_id)  # stops here if there is no such defect
+    with database.connect() as db:
+        database.add_details(db, defect_id, details.cleaned())
+    return {"questions": get_defect(defect_id)["questions"]}
 
 
 @app.post("/defects/import", status_code=201)
@@ -79,14 +145,7 @@ def import_defects(file: UploadFile):
         raise HTTPException(400, str(problem))
 
     with database.connect() as db:
-        database.add_defects(db, defects)
-        everything = database.defects_to_compare(db)
-        unchecked = [d for d in everything if d["numbers"] is None]
-        meaning = get_meaning_search()
-        for defect, numbers in zip(unchecked, meaning.numbers(unchecked)):
-            defect["numbers"] = numbers
-        suggestions = suggest_duplicates(unchecked, everything, meaning)
-        database.save_suggestions(db, unchecked, suggestions)
+        save_and_check(db, defects)
     return {"imported": len(defects)}
 
 

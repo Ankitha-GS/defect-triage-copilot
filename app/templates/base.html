@@ -13,6 +13,10 @@
     button:disabled { opacity: .6; }
     .choice { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 0; }
     #message:empty { margin: 0; }
+    label { display: block; margin-top: .75rem; }
+    input:not([type=file]), textarea { font: inherit; width: 100%; box-sizing: border-box; padding: .4rem; border: 1px solid #8593a1; border-radius: 4px; }
+    form button { margin-top: .75rem; }
+    small { color: #55636f; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #dde3ea; overflow-wrap: anywhere; }
     mark { background: #ffe08a; padding: 0 .15em; }
@@ -22,6 +26,26 @@
   </style>
 </head>
 <body>
+  <script>
+    // Send data to the API. Returns the answer, or shows the problem in "message".
+    async function send(method, address, data) {
+      const message = document.getElementById("message");
+      try {
+        const isFile = data instanceof FormData;
+        const reply = await fetch(address, {
+          method,
+          headers: isFile ? {} : { "Content-Type": "application/json" },
+          body: isFile ? data : JSON.stringify(data),
+        });
+        const answer = await reply.json();
+        if (reply.ok) return answer;
+        message.textContent = typeof answer.detail === "string" ? answer.detail : "Please check what you entered.";
+      } catch {
+        message.textContent = "This was not saved. Please try again.";
+      }
+      message.scrollIntoView({ block: "center" });
+    }
+  </script>
   {% block content %}{% endblock %}
 </body>
 </html>
