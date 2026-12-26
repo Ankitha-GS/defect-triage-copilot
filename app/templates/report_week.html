@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+  <p><a href="/">Back to all defects</a></p>
+  <h1>Weekly report</h1>
+  <p>Week starting {{ report.week.strftime("%d %B %Y") }}.
+    <a href="/weekly-report?day={{ before }}">Week before</a>
+    {% if after %}<a href="/weekly-report?day={{ after }}">Week after</a>{% endif %}</p>
+  <p id="message" role="alert"></p>
+
+  <h2>How often suggestions were accepted</h2>
+  <table>
+    <tr><th>Suggestion</th><th>Decided</th><th>Accepted</th><th>Share accepted</th><th>Copilot was unsure</th></tr>
+    {% for total in report.totals %}
+    <tr>
+      <td>{{ total.type | capitalize }}</td>
+      <td>{{ total.decided }}</td>
+      <td>{{ total.accepted }}</td>
+      <td>{{ "%.0f%%" | format(total.share * 100) if total.share is not none else "No decisions yet" }}</td>
+      <td>{{ total.unsure }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Mistakes on critical defects</h2>
+  {% if report.critical_mistakes %}
+  <table>
+    <tr><th>Defect</th><th>Suggestion</th><th>Copilot said</th><th>Person decided</th></tr>
+    {% for d in report.critical_mistakes %}
+    <tr>
+      <td><a href="/review/{{ d.defect_id }}">{{ d.defect_id }}: {{ d.title }}</a></td>
+      <td>{{ d.type | capitalize }}</td>
+      <td>{% if d.unsure %}Unsure{% elif d.type == "duplicate" %}Duplicate of {{ d.value }}{% else %}{{ d.value }}{% endif %}</td>
+      <td>{{ d.final_value or "Rejected" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>None this week.</p>
+  {% endif %}
+
+  <h2>Corrections to check</h2>
+  <p>The copilot learns from a correction only after it is checked here, preferably by a second person. This keeps it from learning one person's habits.</p>
+  {% for d in report.to_review %}
+  <div class="card">
+    <a href="/review/{{ d.defect_id }}">{{ d.defect_id }}: {{ d.title }}</a>
+    <p>{{ d.type | capitalize }}: the copilot said {{ d.value or "unsure" }}, and a person chose <strong>{{ d.final_value }}</strong>.</p>
+    <button data-decision="{{ d.id }}">This is right: learn from it</button>
+  </div>
+  {% else %}
+  <p>Nothing to check.</p>
+  {% endfor %}
+
+  <script>
+    for (const button of document.querySelectorAll("button[data-decision]")) {
+      button.addEventListener("click", async () => {
+        if (await send("POST", `/decisions/${button.dataset.decision}/review`, {})) location.reload();
+      });
+    }
+  </script>
+{% endblock %}

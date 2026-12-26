@@ -1,6 +1,7 @@
 """Defect Triage Copilot: the web app starts here."""
 
 from contextlib import asynccontextmanager
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -15,6 +16,7 @@ from app.cleaning import clean_text
 from app.details import missing_questions
 from app.importing import ImportProblem, read_defects
 from app.meaning_search import get_meaning_search
+from app.report import make_report, mark_reviewed, start_of_week
 from app.similar import SEVERITIES
 from app.suggestions import suggest_all
 from app.triage import DecisionProblem, decide
@@ -108,6 +110,19 @@ def report_page(request: Request):
     return pages.TemplateResponse(request, "report.html")
 
 
+@app.get("/weekly-report", response_class=HTMLResponse)
+def weekly_report_page(request: Request, day: date | None = None):
+    """Show the weekly report, with links to the weeks around it."""
+    report = get_report(day)
+    after = report["week"] + timedelta(days=7)
+    content = {
+        "report": report,
+        "before": report["week"] - timedelta(days=7),
+        "after": after if after <= date.today() else None,
+    }
+    return pages.TemplateResponse(request, "report_week.html", content)
+
+
 @app.get("/defects")
 def list_defects(team: str | None = None):
     """Return the newest defects, with the questions still open for each."""
@@ -175,6 +190,25 @@ def save_decision(suggestion_id: int, decision: Decision):
         except DecisionProblem as problem:
             raise HTTPException(409, str(problem))
     return {"decision": decision.action}
+
+
+@app.get("/report")
+def get_report(day: date | None = None):
+    """Return the report for the week that contains a day. The default is this week."""
+    day = day or date.today()
+    if not date(2000, 1, 3) <= start_of_week(day) <= date.today():
+        raise HTTPException(400, "Please choose a day that is not in the future.")
+    with database.connect() as db:
+        return make_report(db, day)
+
+
+@app.post("/decisions/{decision_id}/review")
+def review_correction(decision_id: int):
+    """Mark a correction as checked, so the copilot may learn from it."""
+    with database.connect() as db:
+        if not (0 < decision_id < 2**31 and mark_reviewed(db, decision_id)):
+            raise HTTPException(404, "There is no correction with this ID.")
+    return {"reviewed": True}
 
 
 @app.get("/health")

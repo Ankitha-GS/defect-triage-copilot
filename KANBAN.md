@@ -4,14 +4,12 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] US7 Accuracy report
+- [ ] Unit, API and end-to-end tests
 
 ## To do
 
 **Prove**
 
-- [ ] Unit, API and end-to-end tests
-- [ ] Comparison with the baseline; critical defects listed separately
 - [ ] Performance test
 - [ ] Security scan
 - [ ] Known defects list
@@ -50,3 +48,5 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Check for people's names before the data goes online
 - [x] US5 Suggest severity
 - [x] US6 Suggest owning team
+- [x] US7 Accuracy report
+- [x] Comparison with the baseline; critical defects listed separately

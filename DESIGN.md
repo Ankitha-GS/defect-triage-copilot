@@ -90,6 +90,7 @@ One defect has many suggestions. One suggestion has at most one decision.
 | `GET /defects/{id}` | Shows one defect with its suggestions and reasons | US2, US5, US6 |
 | `POST /suggestions/{id}/decision` | Accepts, corrects or rejects a suggestion | US3, US5, US6 |
 | `GET /report` | Shows acceptance by type, and mistakes on critical defects | US7 |
+| `POST /decisions/{id}/review` | Marks a correction as checked, so the copilot may learn from it | US7 |
 | `GET /health`, `GET /metrics` | Show whether the app is running, and its usage | |
 
 Only the decision request can set a defect's severity, team or duplicate. No request closes, merges or routes a defect automatically.
