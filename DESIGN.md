@@ -33,7 +33,7 @@
 | Hosting | Render | Free public address | Hugging Face: Docker needs a paid plan |
 | Tests | pytest, Playwright | Unit, API and end-to-end | Selenium: more setup |
 
-**Main risk:** Render's free plan has 512 MB of memory. The language model is tested against this limit before it is adopted.
+**Main risk:** Render's free plan has 512 MB of memory. With keyword search and the language model, the app used at most 362 MB when tested.
 
 ## 3. Architecture
 
@@ -96,4 +96,4 @@ Only the decision request can set a defect's severity, team or duplicate. No req
 |---|---|---|---|
 | **One app, not many services** | One person builds it for 60 defects a week; simpler to test, deploy and fix | Separate services for each part | Parts cannot be scaled separately |
 | **Suggest from similar past defects** | The similar defects are the reason, so a person can check it | A trained classifier: gives an answer that is harder to explain | Weak when no similar defect exists, so it says "unsure" |
-| **Small local language model** | Free, private, and fits a small server | A large online model: costs money and sends data outside | Understands less; kept only if it beats the keyword baseline |
+| **Small local language model** | Free, private, and fits a small server | A large online model: costs money and sends data outside | Understands less. Kept because, mixed with keywords, it found 51.0% of duplicates against 39.8% for keywords alone |

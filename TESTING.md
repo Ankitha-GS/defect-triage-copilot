@@ -39,8 +39,17 @@ The riskiest parts are tested first and most. Results are added here as tests ar
 | Method | Duplicates found (recall) | Suggestions that were right (precision) | Critical duplicates missed |
 |---|---|---|---|
 | Keyword baseline | 39.8% | 1.9% | 52 of 73 |
+| Meaning only (language model) | 50.0% | 2.3% | 56 of 73 |
+| **Both together: chosen** | **51.0%** | **2.5%** | **51 of 73** |
 
-Precision is low because the baseline always shows 3 suggestions, even for the 88% of defects that are not duplicates.
+The chosen method counts meaning as 75% and keywords as 25%. This mix was picked using 2009 defects, not the test defects.
+
+**Known weakness:** critical duplicates barely improved, from 52 missed to 51.
+
+Precision is low because every method here always shows 3 suggestions, even for the 88% of defects that are not duplicates.
+
+**Memory:** the app with keyword search and the language model used at most 344 to 362 MB of the 512 MB limit, checked with `python -m scripts.check_memory`.
+
 Run `python -m scripts.evaluate` to repeat this and list each critical defect missed.
 
 ## Known defects

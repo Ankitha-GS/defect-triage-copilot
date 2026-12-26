@@ -4,14 +4,13 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Smarter duplicate finder: test the small language model against the baseline
+- [ ] US2 Suggest duplicates with reasons, or say unsure
 
 ## To do
 
 **Build first**
 
 - [ ] Check for people's names before the data goes online
-- [ ] US2 Suggest duplicates with reasons, or say unsure
 - [ ] US3 Accept or reject
 
 **Then add**
@@ -56,3 +55,4 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Prepare data: check a sample by hand
 - [x] Simple keyword baseline
 - [x] US1 Import defects
+- [x] Smarter duplicate finder: test the small language model against the baseline

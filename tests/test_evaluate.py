@@ -48,3 +48,11 @@ def test_a_defect_never_matches_itself_or_later_ones():
     assert result["duplicates"] == 1
     assert result["recall"] == 1.0
     assert result["precision"] == 1 / 6
+
+
+def test_a_high_cutoff_means_unsure():
+    newer = [defect("5", "payment crash", duplicate_of="1")]
+    result = evaluate(OLDER, newer, KeywordSearch(OLDER).scores, cutoff=0.99)
+    assert result["unsure"] == 1.0
+    assert result["recall"] == 0.0
+    assert result["precision"] == 0.0
