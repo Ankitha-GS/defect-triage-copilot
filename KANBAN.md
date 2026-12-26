@@ -4,13 +4,12 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Automated build and deploy pipeline, with "hello world" live
+- [ ] Prepare data: check a sample by hand
 
 ## To do
 
 **Build first**
 
-- [ ] Prepare data: remove names and emails, split by date, check a sample by hand
 - [ ] Simple keyword baseline
 - [ ] US1 Import defects
 - [ ] US2 Suggest duplicates with reasons, or say unsure
@@ -53,3 +52,5 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Three design decisions, with the alternatives rejected
 - [x] Test strategy
 - [x] Containers and infrastructure as code
+- [x] Automated build and deploy pipeline, with "hello world" live
+- [x] Prepare data: remove names and emails, split by date

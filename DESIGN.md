@@ -15,7 +15,9 @@
 
 **Why:** it has the most duplicates and critical defects to test against, and clear component names to use as teams. Thunderbird was rejected because 30% of its defects have the component "General". JDT was rejected because it has only 6 components and fewer critical defects.
 
-**Limits:** the defects are old, and about 68% are rated "normal". BugRepo has no formal licence file, although it states that its reports are public for research. The full data is not stored in this repository.
+**How it is used:** only defects from 2007 to 2011, to suit free hosting. Feature requests are left out because they are not defects. Defects before 2010 (14,888) are used for building; newer ones (3,432, including 412 duplicates and 257 critical or blocker) only for testing. Email addresses, and names in folder paths and author tags, are removed.
+
+**Limits:** names typed inside ordinary sentences cannot all be detected. The defects are old, and about 68% are rated "normal". BugRepo has no formal licence file, although it states that its reports are public for research. The full data is not stored in this repository.
 
 ## 2. Tech stack
 
