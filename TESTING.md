@@ -44,6 +44,15 @@ The riskiest parts are tested first and most. Results are added here as tests ar
 
 The chosen method counts meaning as 75% and keywords as 25%. This mix was picked using 2009 defects, not the test defects.
 
+**When it says unsure:** a match must score at least 0.5. This was chosen from the 2009 practice defects, because missing a duplicate is worse than suggesting a wrong one:
+
+| Cutoff | Recall | Precision | Says unsure |
+|---|---|---|---|
+| None | 56.2% | 3.6% | 0% |
+| **0.5: chosen** | **51.5%** | **4.7%** | **17.0%** |
+| 0.55 | 48.1% | 6.1% | 35.3% |
+| 0.6 | 38.5% | 8.0% | 55.9% |
+
 **Known weakness:** critical duplicates barely improved, from 52 missed to 51.
 
 Precision is low because every method here always shows 3 suggestions, even for the 88% of defects that are not duplicates.

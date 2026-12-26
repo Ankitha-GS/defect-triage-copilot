@@ -8,11 +8,11 @@ import sys
 
 import numpy as np
 
+from app.duplicates import CUTOFF, mix, top_matches
 from app.keyword_search import KeywordSearch
 from app.meaning_search import MeaningSearch
 from scripts.prepare_data import OUT
 
-TOP = 3  # how many possible duplicates we show
 CRITICAL = ("critical", "blocker")
 PRACTICE_DAY = "2009-01-01"  # older defects from this day are used to choose settings
 SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
@@ -22,12 +22,6 @@ CUTOFFS = (0.0, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.8)
 def problem_of(defect):
     """Reports of the same problem share the id of the earliest report."""
     return defect["duplicate_of"] or defect["id"]
-
-
-def top_matches(scores, how_many=TOP):
-    """Positions of the best scores, best first."""
-    order = np.argsort(-np.asarray(scores), kind="stable")
-    return order[:how_many].tolist()
 
 
 def evaluate(older, newer, score_method, cutoff=0.0):
@@ -41,7 +35,7 @@ def evaluate(older, newer, score_method, cutoff=0.0):
     for position, defect in enumerate(newer):
         earlier = len(older) + position  # hide defects that did not exist yet
         scores = all_scores[position][:earlier]
-        matches = [m for m in top_matches(scores) if scores[m] >= cutoff]
+        matches = top_matches(scores, cutoff=cutoff)
         unsure += not matches
         hits = sum(problem_of(everything[m]) == problem_of(defect) for m in matches)
         shown += len(matches)
@@ -71,7 +65,7 @@ def load(name):
 
 
 def show(name, result):
-    print(f"\n{name}, showing the top {TOP}")
+    print(f"\n{name}, showing at most 3")
     print(f"  Recall:    {result['recall']:.1%} of {result['duplicates']} duplicates found")
     print(f"  Precision: {result['precision']:.1%} of all suggestions shown were right")
     missed = result["missed_critical"]
@@ -90,11 +84,6 @@ def load_numbers(defects):
     numbers = MeaningSearch().numbers(defects)
     np.save(path, numbers)
     return numbers
-
-
-def mix(keyword_scores, meaning_scores, share):
-    """Combine both scores. share is how much the meaning score counts."""
-    return (1 - share) * keyword_scores + share * meaning_scores
 
 
 def compare(older, newer, numbers):
@@ -135,7 +124,11 @@ def main():
     show("Keyword baseline", evaluate(older, newer, lambda *_: keyword))
     show("Meaning only", evaluate(older, newer, lambda *_: meaning))
     mixed = mix(keyword, meaning, share)
-    missed = show(f"Both, meaning counts {share:.0%}", evaluate(older, newer, lambda *_: mixed))
+    show(f"Both, meaning counts {share:.0%}", evaluate(older, newer, lambda *_: mixed))
+    final = evaluate(older, newer, lambda *_: mixed, CUTOFF)
+    missed = show(f"The copilot: both, unsure below {CUTOFF}", final)
+    print(f"  Says unsure: {final['unsure']:.1%} of defects")
+    print(f"  Suggestions shown per defect: {final['shown_per_defect']:.2f}")
     for defect in missed:
         print(f"    {defect['id']}: {defect['title'][:80]}")
 

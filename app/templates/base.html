@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Defect Triage Copilot</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; color: #1c2733; max-width: 64rem; margin: 2rem auto; padding: 0 1rem; }
+    a { color: #1f5fa8; }
+    form, .card { padding: 1rem; border: 1px solid #c5ced8; border-radius: 6px; margin-bottom: 1rem; }
+    button { font: inherit; padding: .4rem 1rem; color: #fff; background: #1f5fa8; border: 0; border-radius: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #dde3ea; overflow-wrap: anywhere; }
+    mark { background: #ffe08a; padding: 0 .15em; }
+    .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+    .sides h3 { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+    .text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  {% block content %}{% endblock %}
+</body>
+</html>

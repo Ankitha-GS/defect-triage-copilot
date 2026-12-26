@@ -1,7 +1,8 @@
 """Tests for keyword search and for the way we measure accuracy."""
 
+from app.duplicates import top_matches
 from app.keyword_search import KeywordSearch
-from scripts.evaluate import evaluate, top_matches
+from scripts.evaluate import evaluate
 
 
 def defect(defect_id, title, duplicate_of="", severity="normal"):

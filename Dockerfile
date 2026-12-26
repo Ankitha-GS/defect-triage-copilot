@@ -8,6 +8,11 @@ WORKDIR /code
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Download the language model now, so the running app never has to
+ENV FASTEMBED_CACHE_PATH=/code/models
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1
+
 # Copy our code
 COPY app ./app
 

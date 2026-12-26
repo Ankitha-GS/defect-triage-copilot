@@ -2,8 +2,8 @@
 
 import numpy as np
 
+from app.duplicates import mix
 from app.meaning_search import MAX_LETTERS, MeaningSearch
-from scripts.evaluate import mix
 
 
 class StandInModel:

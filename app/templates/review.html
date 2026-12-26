@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+  <p><a href="/">Back to all defects</a></p>
+  <h1>{{ defect.id }}: {{ defect.title }}</h1>
+
+  <h2>Possible duplicates</h2>
+  {% for suggestion in defect.suggestions if suggestion.type == "duplicate" %}
+  <div class="card">
+    {% if suggestion.unsure %}
+    <p><strong>Unsure.</strong> {{ suggestion.reason }}</p>
+    {% else %}
+    <p><strong>Match score {{ "%.2f" | format(suggestion.score) }}.</strong> {{ suggestion.reason }} The closest parts are highlighted.</p>
+    <div class="sides">
+      <div>
+        <h3>This defect: {{ defect.title | highlight(suggestion.new_part) }}</h3>
+        <div class="text">{{ defect.description | highlight(suggestion.new_part) }}</div>
+      </div>
+      <div>
+        <h3>Defect {{ suggestion.match.id }}: {{ suggestion.match.title | highlight(suggestion.past_part) }}</h3>
+        <div class="text">{{ suggestion.match.description | highlight(suggestion.past_part) }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p>This defect has not been checked yet. It will be checked at the next import.</p>
+  {% endfor %}
+{% endblock %}

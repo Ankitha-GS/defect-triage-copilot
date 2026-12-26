@@ -1,18 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Defect Triage Copilot</title>
-  <style>
-    body { font: 16px/1.5 system-ui, sans-serif; color: #1c2733; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-    form { padding: 1rem; border: 1px solid #c5ced8; border-radius: 6px; }
-    button { font: inherit; padding: .4rem 1rem; color: #fff; background: #1f5fa8; border: 0; border-radius: 4px; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #dde3ea; overflow-wrap: anywhere; }
-  </style>
-</head>
-<body>
+{% extends "base.html" %}
+{% block content %}
   <h1>Defect Triage Copilot</h1>
 
   <form id="import">
@@ -25,12 +12,13 @@
   <h2>Defects</h2>
   {% if defects %}
   <table>
-    <tr><th>ID</th><th>Title</th><th>Description</th><th>Status</th></tr>
+    <tr><th>ID</th><th>Title</th><th>Description</th><th>Possible duplicates</th><th>Status</th></tr>
     {% for defect in defects %}
     <tr>
       <td>{{ defect.id }}</td>
-      <td>{{ defect.title }}</td>
+      <td><a href="/review/{{ defect.id }}">{{ defect.title }}</a></td>
       <td>{{ defect.description | truncate(150) }}</td>
+      <td>{{ defect.possible_duplicates or "Unsure" }}</td>
       <td>{{ defect.status }}</td>
     </tr>
     {% endfor %}
@@ -44,16 +32,15 @@
     document.getElementById("import").addEventListener("submit", async (event) => {
       event.preventDefault();
       const message = document.getElementById("message");
-      message.textContent = "Importing...";
+      message.textContent = "Importing and looking for duplicates. This can take a few minutes...";
       try {
         const reply = await fetch("/defects/import", { method: "POST", body: new FormData(event.target) });
         if (reply.ok) return location.reload();
         const problem = await reply.json();
         message.textContent = typeof problem.detail === "string" ? problem.detail : "The file could not be imported.";
       } catch {
-        message.textContent = "The app could not be reached. Please try again.";
+        message.textContent = "The import did not finish. Please try again.";
       }
     });
   </script>
-</body>
-</html>
+{% endblock %}

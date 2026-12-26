@@ -2,6 +2,7 @@
 
 import os
 
+import numpy as np
 import psycopg
 import pytest
 
@@ -11,8 +12,22 @@ os.environ["DATABASE_URL"] = f"{SERVER}/triage_test"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import database  # noqa: E402
-from app.main import app  # noqa: E402
+from app import database, main  # noqa: E402
+from app.meaning_search import MeaningSearch  # noqa: E402
+
+
+class StandInModel:
+    """Replaces the language model, so tests are fast and need no download.
+
+    It knows three topics. Texts on the same topic get the same numbers.
+    """
+
+    TOPICS = (("crash", "closes"), ("slow", "seconds"), ("font", "colour"))
+
+    def embed(self, texts, batch_size):
+        for text in texts:
+            row = np.array([any(w in text.lower() for w in words) for words in self.TOPICS] + [0.01])
+            yield row.astype(float)
 
 
 @pytest.fixture(scope="session")
@@ -24,8 +39,9 @@ def test_database():
 
 
 @pytest.fixture
-def client(test_database):
-    with TestClient(app) as test_client:
+def client(test_database, monkeypatch):
+    monkeypatch.setattr(main, "get_meaning_search", lambda: MeaningSearch(StandInModel()))
+    with TestClient(main.app) as test_client:
         with database.connect() as db:
             db.execute("TRUNCATE defects RESTART IDENTITY CASCADE")
         yield test_client
