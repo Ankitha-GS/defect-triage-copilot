@@ -24,13 +24,13 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements-dev.txt
 
+      - name: Build and start the app with its database
+        run: docker compose up --build --detach
+
       - name: Run the tests
         run: python -m pytest
 
-      - name: Build the Docker image
-        run: docker build -t triage-copilot .
-
-      - name: Start the container and check its health
+      - name: Check the running app
         run: |
-          docker run -d -p 8000:8000 --name app triage-copilot
           curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+          curl --fail -F file=@samples/defects.csv http://localhost:8000/defects/import

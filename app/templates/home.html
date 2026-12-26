@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Defect Triage Copilot</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; color: #1c2733; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+    form { padding: 1rem; border: 1px solid #c5ced8; border-radius: 6px; }
+    button { font: inherit; padding: .4rem 1rem; color: #fff; background: #1f5fa8; border: 0; border-radius: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #dde3ea; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Defect Triage Copilot</h1>
+
+  <form id="import">
+    <label for="file">Import defects from a CSV file</label><br>
+    <input type="file" id="file" name="file" accept=".csv" required>
+    <button>Import</button>
+    <p id="message" role="status"></p>
+  </form>
+
+  <h2>Defects</h2>
+  {% if defects %}
+  <table>
+    <tr><th>ID</th><th>Title</th><th>Description</th><th>Status</th></tr>
+    {% for defect in defects %}
+    <tr>
+      <td>{{ defect.id }}</td>
+      <td>{{ defect.title }}</td>
+      <td>{{ defect.description | truncate(150) }}</td>
+      <td>{{ defect.status }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No defects yet. Import a file to begin.</p>
+  {% endif %}
+
+  <script>
+    // Send the file to the API, then show the new list or the problem.
+    document.getElementById("import").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = document.getElementById("message");
+      message.textContent = "Importing...";
+      try {
+        const reply = await fetch("/defects/import", { method: "POST", body: new FormData(event.target) });
+        if (reply.ok) return location.reload();
+        const problem = await reply.json();
+        message.textContent = typeof problem.detail === "string" ? problem.detail : "The file could not be imported.";
+      } catch {
+        message.textContent = "The app could not be reached. Please try again.";
+      }
+    });
+  </script>
+</body>
+</html>

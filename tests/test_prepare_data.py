@@ -1,6 +1,7 @@
 """Tests for the data preparation step."""
 
-from scripts.prepare_data import build_defects, clean_team, clean_text, split_by_date
+from app.cleaning import clean_text
+from scripts.prepare_data import build_defects, clean_team, split_by_date
 
 
 def row(defect_id, created="2008-05-01", original="", component="SWT"):

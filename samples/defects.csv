@@ -1,0 +1,5 @@
+title,description,app_version,device,steps
+Crash on checkout button,The app crashes when I tap the checkout button to pay.,2.4.1,Pixel 8,Add an item to the cart; tap Checkout
+App closes when I press pay,The app closes when I press pay.,,,
+Search is slow,Search results take more than ten seconds to appear.,2.4.1,iPhone 15,Open Search; type any word
+Not working,Not working,,,

@@ -8,3 +8,6 @@ services:
     branch: main
     healthCheckPath: /health
     autoDeployTrigger: checksPass # deploy only after the pipeline passes
+    envVars:
+      - key: DATABASE_URL # the value is a secret, so it is entered on Render, not here
+        sync: false
