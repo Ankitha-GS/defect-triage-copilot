@@ -28,3 +28,12 @@ CREATE TABLE IF NOT EXISTS suggestions (
     past_part  TEXT,
     created_at DATE NOT NULL DEFAULT CURRENT_DATE
 );
+
+CREATE TABLE IF NOT EXISTS decisions (
+    id            SERIAL PRIMARY KEY,
+    suggestion_id INTEGER NOT NULL UNIQUE REFERENCES suggestions(id), -- one decision each
+    action        TEXT NOT NULL,           -- accepted, corrected or rejected
+    final_value   TEXT,                    -- what the person decided
+    reviewed      BOOLEAN NOT NULL DEFAULT FALSE, -- checked, so the copilot may learn from it
+    decided_at    DATE NOT NULL DEFAULT CURRENT_DATE
+);

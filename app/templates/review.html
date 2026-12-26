@@ -3,7 +3,12 @@
   <p><a href="/">Back to all defects</a></p>
   <h1>{{ defect.id }}: {{ defect.title }}</h1>
 
+  {% if defect.duplicate_of %}
+  <p>Confirmed as a duplicate of <a href="/review/{{ defect.duplicate_of }}">defect {{ defect.duplicate_of }}</a>.</p>
+  {% endif %}
+
   <h2>Possible duplicates</h2>
+  <p id="message" role="alert"></p>
   {% for suggestion in defect.suggestions if suggestion.type == "duplicate" %}
   <div class="card">
     {% if suggestion.unsure %}
@@ -20,9 +25,43 @@
         <div class="text">{{ suggestion.match.description | highlight(suggestion.past_part) }}</div>
       </div>
     </div>
+    <p class="choice">
+      {% if suggestion.decision %}<strong>You {{ suggestion.decision }} this.</strong>{% endif %}
+      {% if suggestion.decision != "accepted" %}
+      <button data-id="{{ suggestion.id }}" data-action="accepted">Accept: same problem</button>
+      {% endif %}
+      {% if suggestion.decision != "rejected" %}
+      <button class="second" data-id="{{ suggestion.id }}" data-action="rejected">Reject: different problem</button>
+      {% endif %}
+    </p>
     {% endif %}
   </div>
   {% else %}
   <p>This defect has not been checked yet. It will be checked at the next import.</p>
   {% endfor %}
+
+  <script>
+    // Send the decision to the API, then show the result or the problem.
+    for (const button of document.querySelectorAll("button[data-id]")) {
+      button.addEventListener("click", async () => {
+        const message = document.getElementById("message");
+        message.textContent = "";
+        button.disabled = true;
+        try {
+          const reply = await fetch(`/suggestions/${button.dataset.id}/decision`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: button.dataset.action }),
+          });
+          if (reply.ok) return location.reload();
+          const problem = await reply.json();
+          message.textContent = typeof problem.detail === "string" ? problem.detail : "The decision was not saved.";
+        } catch {
+          message.textContent = "The decision was not saved. Please try again.";
+        }
+        button.disabled = false;
+        message.scrollIntoView({ block: "center" });
+      });
+    }
+  </script>
 {% endblock %}

@@ -19,7 +19,7 @@
       <td><a href="/review/{{ defect.id }}">{{ defect.title }}</a></td>
       <td>{{ defect.description | truncate(150) }}</td>
       <td>{{ defect.possible_duplicates or "Unsure" }}</td>
-      <td>{{ defect.status }}</td>
+      <td>{% if defect.duplicate_of %}Duplicate of {{ defect.duplicate_of }}{% else %}{{ defect.status | capitalize }}{% endif %}</td>
     </tr>
     {% endfor %}
   </table>

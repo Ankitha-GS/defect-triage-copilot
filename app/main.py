@@ -2,8 +2,9 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi import Body, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -12,6 +13,7 @@ from app import database
 from app.duplicates import suggest_duplicates
 from app.importing import ImportProblem, read_defects
 from app.meaning_search import get_meaning_search
+from app.triage import DecisionProblem, decide_duplicate
 
 LARGEST_FILE = 5 * 1024 * 1024  # 5 MB
 
@@ -86,6 +88,23 @@ def import_defects(file: UploadFile):
         suggestions = suggest_duplicates(unchecked, everything, meaning)
         database.save_suggestions(db, unchecked, suggestions)
     return {"imported": len(defects)}
+
+
+@app.post("/suggestions/{suggestion_id}/decision")
+def decide(
+    suggestion_id: int,
+    action: Annotated[Literal["accepted", "rejected"], Body(embed=True)],
+):
+    """Save a person's decision about one suggestion."""
+    with database.connect() as db:
+        suggestion = database.get_suggestion(db, suggestion_id) if 0 < suggestion_id < 2**31 else None
+        if suggestion is None:
+            raise HTTPException(404, "There is no suggestion with this ID.")
+        try:
+            decide_duplicate(db, suggestion, action)
+        except DecisionProblem as problem:
+            raise HTTPException(409, str(problem))
+    return {"decision": action}
 
 
 @app.get("/health")

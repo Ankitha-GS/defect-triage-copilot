@@ -54,7 +54,10 @@ def get_defect(defect_id):
         defect = db.execute(f"SELECT {DEFECT} FROM defects WHERE id = %s", [defect_id]).fetchone()
         if defect:
             defect["suggestions"] = db.execute(
-                "SELECT * FROM suggestions WHERE defect_id = %s ORDER BY score DESC, id", [defect_id]
+                """SELECT s.*, d.action AS decision FROM suggestions s
+                   LEFT JOIN decisions d ON d.suggestion_id = s.id
+                   WHERE s.defect_id = %s ORDER BY s.score DESC, s.id""",
+                [defect_id],
             ).fetchall()
             for suggestion in defect["suggestions"]:
                 if suggestion["type"] == "duplicate" and not suggestion["unsure"]:
@@ -62,6 +65,10 @@ def get_defect(defect_id):
                         f"SELECT {DEFECT} FROM defects WHERE id = %s", [int(suggestion["value"])]
                     ).fetchone()
         return defect
+
+
+def get_suggestion(db, suggestion_id):
+    return db.execute("SELECT * FROM suggestions WHERE id = %s", [suggestion_id]).fetchone()
 
 
 def defects_to_compare(db):

@@ -40,7 +40,10 @@ The riskiest parts are tested first and most. Results are added here as tests ar
 |---|---|---|---|
 | Keyword baseline | 39.8% | 1.9% | 52 of 73 |
 | Meaning only (language model) | 50.0% | 2.3% | 56 of 73 |
-| **Both together: chosen** | **51.0%** | **2.5%** | **51 of 73** |
+| Both together, always showing 3 | 51.0% | 2.5% | 51 of 73 |
+| **The copilot: both together, unsure below 0.5** | **49.5%** | **3.0%** | **52 of 73** |
+
+The copilot says unsure for 11.8% of these defects and shows 2.38 suggestions per defect.
 
 The chosen method counts meaning as 75% and keywords as 25%. This mix was picked using 2009 defects, not the test defects.
 
@@ -53,9 +56,11 @@ The chosen method counts meaning as 75% and keywords as 25%. This mix was picked
 | 0.55 | 48.1% | 6.1% | 35.3% |
 | 0.6 | 38.5% | 8.0% | 55.9% |
 
-**Known weakness:** critical duplicates barely improved, from 52 missed to 51.
+**Known weaknesses:**
 
-Precision is low because every method here always shows 3 suggestions, even for the 88% of defects that are not duplicates.
+- It misses 52 of 73 critical duplicates, the same number as the keyword baseline. The gain is on less serious defects.
+- About 97% of suggestions shown are wrong, partly because 88% of defects have no recorded duplicate. A person must check each one.
+- It says unsure less often on the newer defects (11.8%) than on the practice defects (17.0%). The cutoff was not changed after seeing this, to keep the test fair.
 
 **Memory:** the app with keyword search and the language model used at most 344 to 362 MB of the 512 MB limit, checked with `python -m scripts.check_memory`.
 
