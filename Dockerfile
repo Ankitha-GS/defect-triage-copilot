@@ -15,6 +15,8 @@ ENV HF_HUB_OFFLINE=1
 
 # Copy our code
 COPY app ./app
+# Let the app's user read the code, whatever permissions the copied files had
+RUN chmod -R u=rwX,go=rX ./app
 
 # Run as a normal user, not an administrator, for safety
 RUN useradd --create-home appuser

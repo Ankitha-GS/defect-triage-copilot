@@ -97,6 +97,8 @@ One report first took about 40 seconds on the live site, because every report re
 
 **Security scan:** `pip-audit` found one known weakness, CVE-2026-137940 in Pillow 13.0.0. It has no fix yet. It needs a harmful image to be opened, and our app never opens images; Pillow is only installed because the language model library asks for it. The pipeline ignores this one and stops for any other.
 
+**Clean copy:** the first try, on 27 December 2026, found a real defect. The home page gave an error, because file permissions in the new copy stopped the app's user from opening the page files. All automatic tests had passed, because their copy had normal permissions. The Docker build now sets the permissions itself.
+
 **Rollback:** practised on the live site on 27 December 2026. Rolling back to the previous version took about 20 seconds. `/health` confirmed it: the version number, which only the newer release shows, disappeared, and came back after rolling forward.
 
 ## Known defects
