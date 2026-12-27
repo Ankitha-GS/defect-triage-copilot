@@ -10,7 +10,7 @@ def send(client, text):
 def test_health_check_says_ok(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "version": "local"}
 
 
 def test_imported_defects_appear(client):

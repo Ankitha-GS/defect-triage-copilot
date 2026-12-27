@@ -20,5 +20,6 @@ COPY app ./app
 RUN useradd --create-home appuser
 USER appuser
 
-# Start the app. The host chooses the port; 8000 is used otherwise
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Start the app. The host chooses the port; 8000 is used otherwise.
+# The app writes its own log line for each request (see app/monitoring.py)
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

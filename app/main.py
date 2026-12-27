@@ -1,6 +1,7 @@
 """Defect Triage Copilot: the web app starts here."""
 
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
@@ -8,9 +9,10 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from app import database
@@ -18,6 +20,7 @@ from app.cleaning import clean_text
 from app.details import missing_questions
 from app.importing import ImportProblem, read_defects
 from app.meaning_search import get_meaning_search
+from app.monitoring import DECISIONS, SUGGESTIONS, watch_request, write_log
 from app.report import make_report, mark_reviewed, start_of_week
 from app.similar import SEVERITIES
 from app.suggestions import suggest_all
@@ -80,6 +83,9 @@ def save_and_check(defects):
             defect["numbers"] = numbers
         suggestions = suggest_all(unchecked, others, database.get_past(db), meaning)
         database.save_suggestions(db, unchecked, suggestions)
+    for s in suggestions:
+        SUGGESTIONS.labels(s["type"], s["unsure"]).inc()
+    write_log("checked", defects=len(unchecked), unsure=sum(s["unsure"] for s in suggestions))
     return ids
 
 
@@ -103,6 +109,7 @@ async def start(app):
 
 
 app = FastAPI(title="Defect Triage Copilot", lifespan=start)
+app.middleware("http")(watch_request)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -206,6 +213,7 @@ def save_decision(suggestion_id: int, decision: Decision):
             decide(db, suggestion, decision.action, decision.value, database.list_teams(db))
         except DecisionProblem as problem:
             raise HTTPException(409, str(problem))
+    DECISIONS.labels(suggestion["type"], decision.action).inc()
     return {"decision": decision.action}
 
 
@@ -230,8 +238,14 @@ def review_correction(decision_id: int):
 
 @app.get("/health")
 def health():
-    """Tell the hosting service that the app is running.
+    """Tell the hosting service that the app is running, and which version it is.
 
     It does not call the database, so the free database can sleep when unused.
     """
-    return {"status": "ok"}
+    return {"status": "ok", "version": os.environ.get("RENDER_GIT_COMMIT", "local")[:7]}
+
+
+@app.get("/metrics")
+def metrics():
+    """Counts and times since the app started, in the format Prometheus reads."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
