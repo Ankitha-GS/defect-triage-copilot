@@ -4,13 +4,12 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Logs, metrics, health check and tested rollback
+- [ ] README, checked from a clean copy
 
 ## To do
 
 **Release and present**
 
-- [ ] README, checked from a clean copy
 - [ ] Assess and handle the new requirement when it arrives
 - [ ] Slides and live demo
 
@@ -47,3 +46,4 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Performance test
 - [x] Security scan
 - [x] Known defects list
+- [x] Logs, metrics, health check and tested rollback
