@@ -4,19 +4,12 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] Unit, API and end-to-end tests
+- [ ] Logs, metrics, health check and tested rollback
 
 ## To do
 
-**Prove**
-
-- [ ] Performance test
-- [ ] Security scan
-- [ ] Known defects list
-
 **Release and present**
 
-- [ ] Logs, metrics, health check and tested rollback
 - [ ] README, checked from a clean copy
 - [ ] Assess and handle the new requirement when it arrives
 - [ ] Slides and live demo
@@ -50,3 +43,7 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] US6 Suggest owning team
 - [x] US7 Accuracy report
 - [x] Comparison with the baseline; critical defects listed separately
+- [x] Unit, API and end-to-end tests
+- [x] Performance test
+- [x] Security scan
+- [x] Known defects list

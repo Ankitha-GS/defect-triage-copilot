@@ -19,7 +19,7 @@ The riskiest parts are tested first and most. Results are added here as tests ar
 |---|---|---|
 | Unit | One small piece of code | pytest |
 | API | Each request, including wrong input | pytest |
-| End-to-end | Import, suggest, accept or reject, in a real browser | Playwright |
+| End-to-end | Report, answer questions, confirm, and see the weekly report, in a real browser | Playwright |
 | Accuracy | Suggestions on newer defects, against the baseline | Python script |
 | Performance | Suggestions for 60 defects ready within 5 minutes | Python script |
 | Security scan | Known weaknesses in the libraries we use | pip-audit |
@@ -84,6 +84,24 @@ Always answering "medium" is right more often overall, but it misses every criti
 
 Run `python -m scripts.evaluate` to repeat this and list each critical defect missed.
 
+**Performance:** a week of 60 defects must be ready within 300 seconds.
+
+| Where | One report, once ready | 60 defects | Result |
+|---|---|---|---|
+| Codespace | 0.2 seconds | 21 seconds | Passed |
+| Live site, free hosting | 2 seconds | 177 seconds | Passed |
+
+One report first took about 40 seconds on the live site, because every report relearned all past defects. They are now prepared once, at start-up.
+
+**Breaking the code on purpose:** 24 bugs were planted, one at a time, in a copy of the code. The tests caught 21. The 3 they missed were about severity: never saying unsure, critical defects not counting extra, and "blocker" becoming low. Tests were added, and all 24 are now caught.
+
+**Security scan:** `pip-audit` found one known weakness, CVE-2026-137940 in Pillow 13.0.0. It has no fix yet. It needs a harmful image to be opened, and our app never opens images; Pillow is only installed because the language model library asks for it. The pipeline ignores this one and stops for any other.
+
 ## Known defects
 
-None recorded yet.
+- Critical duplicates and critical severities are often missed. See the results above.
+- The first report after the live site has been asleep is slow: 30 seconds when measured.
+- Unusual names and nicknames typed in sentences may not be removed.
+- Anyone with the live address can report, import and decide, because there are no accounts.
+- Importing the same file twice adds the defects twice.
+- Only text in English was tested.

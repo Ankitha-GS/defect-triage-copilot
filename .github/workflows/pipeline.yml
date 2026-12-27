@@ -24,6 +24,10 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements-dev.txt
 
+      # The one ignored weakness has no fix yet. TESTING.md says why it cannot be used against us.
+      - name: Scan the libraries for known weaknesses
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
       - name: Build and start the app with its database
         run: docker compose up --build --detach
 
@@ -31,6 +35,14 @@ jobs:
         run: python -m pytest
 
       - name: Check the running app
+        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+
+      - name: Load the made-up past defects
+        run: python -m scripts.load_past --made-up-only
+        env:
+          DATABASE_URL: postgresql://triage:local-only@localhost:5432/triage
+
+      - name: Test the whole journey in a browser
         run: |
-          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/health
-          curl --fail -F file=@samples/defects.csv http://localhost:8000/defects/import
+          playwright install --with-deps chromium
+          python -m pytest e2e

@@ -4,6 +4,7 @@ It loads two kinds: public Eclipse defects from before 2010, leaving out any wit
 a possible person's name, and made-up shop defects for the demo.
 
 Run it with:  python -m scripts.load_past
+To load only the 30 made-up ones, which takes seconds, add:  --made-up-only
 To delete every defect in the database first, add:  --start-fresh
 """
 
@@ -59,7 +60,8 @@ def main():
             db.execute("TRUNCATE defects RESTART IDENTITY CASCADE")
         if db.execute("SELECT count(*) AS amount FROM defects").fetchone()["amount"]:
             sys.exit("The database already has defects. Add --start-fresh to delete them all first.")
-        print("Eclipse defects loaded:", save(db, eclipse_defects()))
+        if "--made-up-only" not in sys.argv:
+            print("Eclipse defects loaded:", save(db, eclipse_defects()))
         print("Made-up defects loaded:", save(db, made_up_defects()))
 
 

@@ -5,7 +5,7 @@ import pytest
 
 from app import database
 from app.meaning_search import MeaningSearch
-from app.similar import suggest_label, vote
+from app.similar import severity_weights, suggest_label, vote
 from scripts.load_past import save
 from tests.conftest import StandInModel
 
@@ -120,3 +120,15 @@ def test_rare_critical_defects_count_extra():
     scores, labels = np.array([0.7, 0.7, 0.7]), ["medium", "medium", "critical"]
     assert vote(scores, labels)[0] == "medium"
     assert vote(scores, labels, {"medium": 1, "critical": 3})[0] == "critical"
+
+
+def test_severity_is_unsure_when_similar_defects_disagree():
+    earlier = [{"id": i, "severity": s} for i, s in enumerate(["high", "medium", "low"])]
+    result = suggest_label({"id": 9}, "severity", earlier, np.array([0.8, 0.8, 0.8]))
+    assert result["unsure"] is True
+
+
+def test_the_rarer_a_severity_the_more_it_counts():
+    past_defects = [{"severity": "medium"}] * 9 + [{"severity": "critical"}, {"severity": None}]
+    weights = severity_weights(past_defects)
+    assert weights["critical"] == pytest.approx(3 * weights["medium"])

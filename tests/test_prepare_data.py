@@ -1,7 +1,7 @@
 """Tests for the data preparation step."""
 
 from app.cleaning import clean_text
-from scripts.prepare_data import build_defects, clean_team, split_by_date
+from scripts.prepare_data import LEVELS, build_defects, clean_team, split_by_date
 
 
 def row(defect_id, created="2008-05-01", original="", component="SWT"):
@@ -57,3 +57,10 @@ def test_split_keeps_newer_defects_apart():
     older, newer = split_by_date([{"created_at": "2009-12-31"}, {"created_at": "2010-01-01"}])
     assert older == [{"created_at": "2009-12-31"}]
     assert newer == [{"created_at": "2010-01-01"}]
+
+
+def test_six_levels_become_four():
+    assert LEVELS == {
+        "blocker": "critical", "critical": "critical", "major": "high",
+        "normal": "medium", "minor": "low", "trivial": "low",
+    }
