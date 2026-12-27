@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -110,6 +111,7 @@ async def start(app):
 
 app = FastAPI(title="Defect Triage Copilot", lifespan=start)
 app.middleware("http")(watch_request)
+app.mount("/static", StaticFiles(directory=Path(__file__).with_name("static")), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)

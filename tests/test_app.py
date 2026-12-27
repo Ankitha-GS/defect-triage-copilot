@@ -54,3 +54,9 @@ def test_a_file_that_is_too_large_is_refused(client):
 def test_html_in_a_defect_is_shown_as_text(client):
     send(client, "title\n<script>alert(1)</script>\n")
     assert "<script>alert(1)" not in client.get("/").text
+
+
+def test_every_page_finds_its_style_and_font(client):
+    assert 'href="/static/style.css"' in client.get("/").text
+    for file in ("style.css", "space-grotesk.woff2"):
+        assert client.get(f"/static/{file}").status_code == 200

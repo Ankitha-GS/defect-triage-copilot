@@ -1,51 +1,56 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Defect Triage Copilot</h1>
-  <p><a href="/report-a-defect">Report a defect</a> &nbsp; <a href="/weekly-report">Weekly report</a></p>
+  <h1>Defects{% if team %} for {{ team }}{% endif %}</h1>
 
-  <form id="import">
-    <label for="file">Import defects from a CSV file</label><br>
-    <input type="file" id="file" name="file" accept=".csv" required>
-    <button>Import</button>
-    <p id="message" role="status"></p>
-  </form>
+  <div class="tools">
+    <details class="import">
+      <summary class="button">Import a file</summary>
+      <form id="import" class="panel">
+        <label for="file">Import defects from a CSV file</label>
+        <input type="file" id="file" name="file" accept=".csv" required>
+        <button>Import</button>
+        <p id="message" role="status"></p>
+      </form>
+    </details>
+    {% if teams %}
+    <form>
+      <label for="team">Team</label>
+      <select id="team" name="team" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for name in teams %}<option {{ "selected" if name == team }}>{{ name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
 
-  <h2>Defects{% if team %} for {{ team }}{% endif %}</h2>
-  {% if teams %}
-  <form>
-    <label for="team">Show defects sent to</label>
-    <select id="team" name="team">
-      <option value="">All teams</option>
-      {% for name in teams %}<option {{ "selected" if name == team }}>{{ name }}</option>{% endfor %}
-    </select>
-    <button>Show</button>
-  </form>
-  {% endif %}
   {% if defects %}
+  <div class="table">
   <table>
-    <tr><th>ID</th><th>Title</th><th>Severity</th><th>Team</th><th>Possible duplicates</th><th>Status</th></tr>
+    <tr><th>ID</th><th>Defect</th><th>Severity</th><th>Team</th><th>Status</th></tr>
     {% for defect in defects %}
     <tr>
-      <td>{{ defect.id }}</td>
-      <td><a href="/review/{{ defect.id }}">{{ defect.title }}</a>
-        {% if defect.questions %}<br><small>Details missing: {{ defect.questions | length }}</small>{% endif %}</td>
-      <td>{{ (defect.severity or "Not confirmed") | capitalize }}</td>
-      <td>{{ defect.team or "Not confirmed" }}</td>
-      <td>{{ defect.possible_duplicates or "Unsure" }}</td>
-      <td>{% if defect.duplicate_of %}Duplicate of {{ defect.duplicate_of }}{% else %}{{ defect.status | capitalize }}{% endif %}</td>
+      <td class="quiet">{{ defect.id }}</td>
+      <td><a class="title" href="/review/{{ defect.id }}">{{ defect.title }}</a></td>
+      <td>{% if defect.severity %}<span class="level {{ defect.severity }}">{{ defect.severity | capitalize }}</span>{% else %}<span class="quiet">To decide</span>{% endif %}</td>
+      <td>{% if defect.team %}{{ defect.team }}{% else %}<span class="quiet">To decide</span>{% endif %}</td>
+      <td>{% if defect.duplicate_of %}Duplicate of {{ defect.duplicate_of }}{% elif defect.questions %}Details missing{% else %}{{ defect.status | capitalize }}{% endif %}</td>
     </tr>
     {% endfor %}
   </table>
+  </div>
   {% else %}
-  <p>{% if team %}No defects have been sent to this team.{% else %}No defects yet. Import a file to begin.{% endif %}</p>
+  <p>{% if team %}Nothing has been sent to this team.{% else %}No defects yet. Report one, or import a file.{% endif %}</p>
   {% endif %}
 
   <script>
     document.getElementById("import").addEventListener("submit", async (event) => {
       event.preventDefault();
+      const button = event.target.querySelector("button");
+      button.disabled = true;
       document.getElementById("message").textContent =
-        "Importing and looking for duplicates. This can take a few minutes...";
+        "Importing. This can take a few minutes.";
       if (await send("POST", "/defects/import", new FormData(event.target))) location.reload();
+      button.disabled = false;
     });
   </script>
 {% endblock %}

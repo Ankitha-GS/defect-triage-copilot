@@ -90,5 +90,6 @@ The database is not rolled back. This is safe because each version so far has on
 
 - **Libraries:** FastAPI, Uvicorn, Jinja, psycopg, python-multipart, prometheus-client, NumPy, scikit-learn, fastembed, pytest, httpx2, Playwright, pip-audit, names
 - **Language model:** [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) by Sentence Transformers, Apache 2.0
+- **Font:** [Space Grotesk](https://github.com/floriankarsten/space-grotesk) by Florian Karsten, SIL Open Font License 1.1
 - **Database:** PostgreSQL
 - **Data:** [BugRepo](https://github.com/logpai/bughub), and the [Eclipse and Mozilla Defect Tracking Dataset](https://github.com/ansymo/msr2013-bug_dataset) by Lamkanfi, Perez and Demeyer (MSR 2013)

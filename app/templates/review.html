@@ -1,102 +1,139 @@
 {% extends "base.html" %}
 {% block content %}
-  <p><a href="/">Back to all defects</a></p>
   <h1>{{ defect.id }}: {{ defect.title }}</h1>
 
-  {% if defect.duplicate_of %}
-  <p>Confirmed as a duplicate of <a href="/review/{{ defect.duplicate_of }}">defect {{ defect.duplicate_of }}</a>.</p>
-  {% endif %}
-
   {% if defect.status == "past" %}
-  <p>This is a past defect, used for comparison. Source: {{ defect.source }}. Severity: {{ defect.severity }}. Team: {{ defect.team }}.</p>
-  <div class="text">{{ defect.description }}</div>
+  <div class="panel">
+    <p>This is a past defect, used for comparison. Source: {{ defect.source }}. Severity: {{ defect.severity }}. Team: {{ defect.team }}.</p>
+    <div class="text">{{ defect.description }}</div>
+  </div>
   {% else %}
+  {% set duplicates = defect.suggestions | selectattr("type", "equalto", "duplicate") | list %}
+  {% set to_check = duplicates | rejectattr("unsure") | rejectattr("decision") | list %}
+  {% set finished = {
+    "details": not defect.questions,
+    "duplicates": defect.duplicate_of or (duplicates and not to_check),
+    "severity": defect.severity,
+    "team": defect.team,
+  } %}
+  {% set current = finished | dictsort | rejectattr(1) | map(attribute=0) | list %}
+  {% set current = ["details", "duplicates", "severity", "team"] | select("in", current) | first %}
   <p id="message" role="alert"></p>
+  {% if not current %}<p class="done">All decided.</p>{% endif %}
 
-  <h2>Details</h2>
-  {% for name, value in (("App version", defect.app_version), ("Device", defect.device), ("Steps", defect.steps)) if value %}
-  <p><strong>{{ name }}:</strong> {{ value }}</p>
-  {% endfor %}
-  {% if defect.questions %}
-  <form id="details">
-    <strong>This defect is missing some details.</strong>
-    {% for field, question in defect.questions.items() %}
-    <label for="{{ field }}">{{ question }}</label>
-    {% if field == "steps" %}
-    <textarea id="{{ field }}" name="{{ field }}" rows="3" maxlength="5000"></textarea>
-    {% else %}
-    <input id="{{ field }}" name="{{ field }}" maxlength="200">
+  {% macro heading(step, number, name, result) %}
+  <summary>
+    <span class="number {{ "finished" if finished[step] }}">{% if finished[step] %}<svg viewBox="0 0 16 16" role="img" aria-label="Finished"><path d="M3 8.5 6.5 12 13 4.5"/></svg>{% else %}{{ number }}{% endif %}</span>
+    <h2>{{ name }}</h2>
+    <span class="result">{{ result }}</span>
+  </summary>
+  {% endmacro %}
+
+  <details class="step" id="step-details" {{ "open" if current == "details" }}>
+    {{ heading("details", 1, "Details", "Complete" if finished.details else "Some are missing") }}
+    {% if defect.questions %}
+    <form id="details-form">
+      <div class="fields">
+        {% for field, question in defect.questions.items() %}
+        <div>
+          <label for="{{ field }}">{{ question }}</label>
+          {% if field == "steps" %}
+          <textarea id="{{ field }}" name="{{ field }}" rows="1" maxlength="5000"></textarea>
+          {% else %}
+          <input id="{{ field }}" name="{{ field }}" maxlength="200">
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <button>Save details</button>
+    </form>
     {% endif %}
+    <dl class="facts">
+      {% for name, value in (("What happened", defect.description), ("App version", defect.app_version), ("Device", defect.device), ("Steps", defect.steps)) if value %}
+      <div><dt>{{ name }}</dt><dd class="text">{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+  </details>
+
+  <details class="step" id="step-duplicates" {{ "open" if current == "duplicates" }}>
+    {{ heading("duplicates", 2, "Same as another defect?",
+      "Duplicate of " ~ defect.duplicate_of if defect.duplicate_of else
+      (to_check | length ~ " to check" if to_check else "None confirmed")) }}
+    {% if defect.duplicate_of %}
+    <p>Confirmed as a duplicate of <a href="/review/{{ defect.duplicate_of }}">defect {{ defect.duplicate_of }}</a>.</p>
+    {% endif %}
+    {% for suggestion in duplicates %}
+    <div class="match">
+      {% if suggestion.unsure %}
+      <p><strong>Unsure.</strong> {{ suggestion.reason }}</p>
+      {% else %}
+      <div class="sides">
+        <div>
+          <small>This defect</small>
+          <h3>{{ defect.title | highlight(suggestion.new_part) }}</h3>
+          <div class="text">{{ defect.description | highlight(suggestion.new_part) }}</div>
+        </div>
+        <div>
+          <small><a href="/review/{{ suggestion.match.id }}">Defect {{ suggestion.match.id }}</a>{% if suggestion.match.source == "Made up" %} (made up){% endif %}</small>
+          <h3>{{ suggestion.match.title | highlight(suggestion.past_part) }}</h3>
+          <div class="text">{{ suggestion.match.description | highlight(suggestion.past_part) }}</div>
+        </div>
+      </div>
+      <div class="choice">
+        {% if suggestion.decision %}<strong>You {{ suggestion.decision }} this.</strong>{% endif %}
+        {% if suggestion.decision != "accepted" %}
+        <button {% if suggestion.decision %}class="second"{% endif %} data-id="{{ suggestion.id }}" data-action="accepted">Same problem</button>
+        {% endif %}
+        {% if suggestion.decision != "rejected" %}
+        <button class="second" data-id="{{ suggestion.id }}" data-action="rejected">Different</button>
+        {% endif %}
+        <small>{{ suggestion.reason }} Score {{ "%.2f" | format(suggestion.score) }}.</small>
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p>Not checked yet. It will be checked at the next import.</p>
     {% endfor %}
-    <button>Save details</button>
-  </form>
-  {% endif %}
+  </details>
 
   {% for suggestion in defect.suggestions if suggestion.type != "duplicate" %}
-  <h2>{{ suggestion.type | capitalize }}</h2>
-  <div class="card">
-    <p><strong>{{ "Unsure" if suggestion.unsure else "Suggested: " ~ suggestion.value }}.</strong> {{ suggestion.reason }}</p>
-    {% if suggestion.similar %}
-    <p>Similar earlier defects:</p>
-    <ul>
-      {% for past in suggestion.similar %}
-      <li><a href="/review/{{ past.id }}">{{ past.title }}</a> ({{ past[suggestion.type] }}; {{ past.source or "reported here" }})</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    <p class="choice">
-      {% set current = defect[suggestion.type] or suggestion.value %}
-      <label for="choice-{{ suggestion.id }}">{% if suggestion.decision %}<strong>You {{ suggestion.decision }} this.</strong>{% else %}Your decision:{% endif %}</label>
-      <select id="choice-{{ suggestion.id }}">
-        {% if not current %}<option value="">Choose</option>{% endif %}
-        {% for name in choices[suggestion.type] %}<option {{ "selected" if name == current }}>{{ name }}</option>{% endfor %}
+  {% set kind = suggestion.type %}
+  <details class="step" id="step-{{ kind }}" {{ "open" if current == kind }}>
+    {{ heading(kind, 3 if kind == "severity" else 4, "How serious?" if kind == "severity" else "Which team?",
+      defect[kind] or ("Unsure" if suggestion.unsure else "Suggested: " ~ suggestion.value)) }}
+    <div class="choice">
+      {% set chosen = defect[kind] or suggestion.value %}
+      <select id="choice-{{ suggestion.id }}" aria-label="{{ kind | capitalize }}">
+        {% if not chosen %}<option value="">Choose</option>{% endif %}
+        {% for name in choices[kind] %}<option {{ "selected" if name == chosen }}>{{ name }}</option>{% endfor %}
       </select>
-      <button data-label="{{ suggestion.id }}" data-suggested="{{ suggestion.value or "" }}">Confirm {{ suggestion.type }}</button>
-    </p>
-  </div>
-  {% endfor %}
-
-  <h2>Possible duplicates</h2>
-  {% for suggestion in defect.suggestions if suggestion.type == "duplicate" %}
-  <div class="card">
-    {% if suggestion.unsure %}
-    <p><strong>Unsure.</strong> {{ suggestion.reason }}</p>
-    {% else %}
-    <p><strong>Match score {{ "%.2f" | format(suggestion.score) }}.</strong> {{ suggestion.reason }} The closest parts are highlighted.{% if suggestion.match.source %} Source of the earlier defect: {{ suggestion.match.source }}.{% endif %}</p>
-    <div class="sides">
-      <div>
-        <h3>This defect: {{ defect.title | highlight(suggestion.new_part) }}</h3>
-        <div class="text">{{ defect.description | highlight(suggestion.new_part) }}</div>
-      </div>
-      <div>
-        <h3><a href="/review/{{ suggestion.match.id }}">Defect {{ suggestion.match.id }}</a>: {{ suggestion.match.title | highlight(suggestion.past_part) }}</h3>
-        <div class="text">{{ suggestion.match.description | highlight(suggestion.past_part) }}</div>
-      </div>
-    </div>
-    <p class="choice">
+      <button {% if suggestion.decision %}class="second"{% endif %} data-label="{{ suggestion.id }}" data-suggested="{{ suggestion.value or "" }}">Confirm {{ kind }}</button>
       {% if suggestion.decision %}<strong>You {{ suggestion.decision }} this.</strong>{% endif %}
-      {% if suggestion.decision != "accepted" %}
-      <button data-id="{{ suggestion.id }}" data-action="accepted">Accept: same problem</button>
-      {% endif %}
-      {% if suggestion.decision != "rejected" %}
-      <button class="second" data-id="{{ suggestion.id }}" data-action="rejected">Reject: different problem</button>
-      {% endif %}
-    </p>
+    </div>
+    <p>{% if suggestion.unsure %}<strong>Unsure.</strong> {% endif %}{{ suggestion.reason }}</p>
+    {% if suggestion.similar %}
+    <details class="why">
+      <summary>See those defects</summary>
+      <ul>
+        {% for past in suggestion.similar %}
+        <li><a href="/review/{{ past.id }}">{{ past.title }}</a> <span class="quiet">{{ past[kind] }}{% if past.source == "Made up" %} (made up){% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
     {% endif %}
-  </div>
-  {% else %}
-  <p>This defect has not been checked yet. It will be checked at the next import.</p>
+  </details>
   {% endfor %}
-
   {% endif %}
 
   <script>
     // Same choice as suggested: accepted. A different choice: corrected.
     for (const button of document.querySelectorAll("button[data-label]")) {
       button.addEventListener("click", async () => {
+        button.disabled = true;
         const value = document.getElementById(`choice-${button.dataset.label}`).value;
         const action = value && value === button.dataset.suggested ? "accepted" : "corrected";
         if (await send("POST", `/suggestions/${button.dataset.label}/decision`, { action, value })) location.reload();
+        button.disabled = false;
       });
     }
     for (const button of document.querySelectorAll("button[data-id]")) {
@@ -107,7 +144,7 @@
         button.disabled = false;
       });
     }
-    document.getElementById("details")?.addEventListener("submit", async (event) => {
+    document.getElementById("details-form")?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const answers = Object.fromEntries(new FormData(event.target));
       if (await send("PATCH", "/defects/{{ defect.id }}", answers)) location.reload();

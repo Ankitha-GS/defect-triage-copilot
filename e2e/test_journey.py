@@ -31,8 +31,7 @@ def test_from_report_to_weekly_report(page):
     page.get_by_label("Which device were you using?").fill("Pixel 8")
     page.get_by_label("What steps repeat the problem?").fill("Add an item, then press pay")
     page.get_by_role("button", name="Save details").click()
-    expect(page.get_by_text("Pixel 8")).to_be_visible()
-    expect(page.get_by_text("This defect is missing some details.")).to_have_count(0)
+    expect(page.locator("#step-details summary")).to_contain_text("Complete")
     review = page.url
     defect_id = review.rsplit("/", 1)[1]
 
@@ -40,22 +39,21 @@ def test_from_report_to_weekly_report(page):
     page.goto(ADDRESS)
     row = page.get_by_role("row").filter(has=page.get_by_role("cell", name=defect_id, exact=True))
     expect(row).to_contain_text("New")
-    expect(row.get_by_text("Not confirmed")).to_have_count(2)
+    expect(row.get_by_text("To decide")).to_have_count(2)
 
-    # The triage lead raises the severity, and confirms the team and the duplicate.
+    # The triage lead follows the steps. Each one opens when the one before it is finished.
     page.goto(review)
-    expect(page.get_by_text("Suggested: high.")).to_be_visible()
-    severity = page.locator(".card").filter(has=page.get_by_role("button", name="Confirm severity"))
-    severity.get_by_role("combobox").select_option("critical")
-    severity.get_by_role("button").click()
-    expect(page.get_by_text("You corrected this.")).to_be_visible()
+    page.get_by_role("button", name="Same problem").first.click()
+    expect(page.locator("#step-duplicates summary")).to_contain_text("Duplicate of")
 
-    expect(page.get_by_text("Suggested: Payments.")).to_be_visible()
+    expect(page.locator("#step-severity summary").first).to_contain_text("Suggested: high")
+    page.get_by_label("Severity").select_option("critical")
+    page.get_by_role("button", name="Confirm severity").click()
+    expect(page.locator("#step-severity summary").first).to_contain_text("critical")
+
+    expect(page.locator("#step-team summary").first).to_contain_text("Suggested: Payments")
     page.get_by_role("button", name="Confirm team").click()
-    expect(page.get_by_text("You accepted this.")).to_have_count(1)
-
-    page.get_by_role("button", name="Accept: same problem").first.click()
-    expect(page.get_by_text("Confirmed as a duplicate of")).to_be_visible()
+    expect(page.get_by_text("All decided.")).to_be_visible()
 
     # The Payments team can now see the defect.
     page.goto(f"{ADDRESS}/?team=Payments")
@@ -70,6 +68,7 @@ def test_from_report_to_weekly_report(page):
 
 def test_importing_a_file(page):
     page.goto(ADDRESS)
+    page.get_by_text("Import a file").click()
     page.get_by_label("Import defects from a CSV file").set_input_files("samples/defects.csv")
     with page.expect_navigation():
         page.get_by_role("button", name="Import", exact=True).click()
@@ -79,6 +78,7 @@ def test_importing_a_file(page):
 def test_a_wrong_file_shows_the_reason(page):
     page.goto(ADDRESS)
     wrong = {"name": "wrong.csv", "mimeType": "text/csv", "buffer": b"name\nCrash\n"}
+    page.get_by_text("Import a file").click()
     page.get_by_label("Import defects from a CSV file").set_input_files(wrong)
     page.get_by_role("button", name="Import", exact=True).click()
     expect(page.get_by_text("The file needs a column called 'title'.")).to_be_visible()

@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-  <p><a href="/">Back to all defects</a></p>
   <h1>Report a defect</h1>
 
-  <form id="report">
+  <form id="report" class="panel narrow">
     <label for="title">What went wrong?</label>
     <input id="title" name="title" maxlength="300" placeholder="App closes when I press pay" required>
-    <label for="description">Tell us more (optional)</label>
+    <label for="description">More about it (optional)</label>
     <textarea id="description" name="description" rows="5" maxlength="20000"></textarea>
     <button>Send</button>
     <p id="message" role="status"></p>
@@ -18,7 +17,7 @@
       event.preventDefault();
       const button = event.target.querySelector("button");
       button.disabled = true;
-      document.getElementById("message").textContent = "Saving and looking for duplicates...";
+      document.getElementById("message").textContent = "Looking for similar defects...";
       const saved = await send("POST", "/defects", Object.fromEntries(new FormData(event.target)));
       if (saved) location.href = `/review/${saved.id}`;
       button.disabled = false;
