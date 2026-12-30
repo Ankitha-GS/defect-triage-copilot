@@ -16,13 +16,13 @@ from app.cleaning import clean_text  # our own function that removes emails and 
 
 # The long codes fix the exact version, so everyone gets the same data.
 DEFECTS_URL = (  # web address of the defects file
-    "https://raw.githubusercontent.com/logpai/bughub/"  # first half of the address
-    "76d33067f91813690e01ae37b4790e631c5081f4/EclipsePlatform/eclipse_platform.zip"  # second half; the long code fixes the version
-)  # end of the address
+    "https://raw.githubusercontent.com/logpai/bughub/"  
+    "76d33067f91813690e01ae37b4790e631c5081f4/EclipsePlatform/eclipse_platform.zip" 
+)  
 SEVERITY_URL = (  # web address of the severity file
-    "https://raw.githubusercontent.com/ansymo/msr2013-bug_dataset/"  # first half of the address
-    "f5084232f88b1b92d60c8492be5f0737fac320f7/data/v02/eclipse/severity.json"  # second half; the long code fixes the version
-)  # end of the address
+    "https://raw.githubusercontent.com/ansymo/msr2013-bug_dataset/"  
+    "f5084232f88b1b92d60c8492be5f0737fac320f7/data/v02/eclipse/severity.json"  
+)  
 
 FIRST_DAY = "2007-01-01"  # older defects are left out to suit free hosting
 SPLIT_DAY = "2010-01-01"  # before this: build with it. From this day: test with it
@@ -31,14 +31,14 @@ SPLIT_DAY = "2010-01-01"  # before this: build with it. From this day: test with
 LEVELS = {  # left: the word in the data, right: our word
     "blocker": "critical", "critical": "critical", "major": "high",  # the three most serious levels
     "normal": "medium", "minor": "low", "trivial": "low",  # the three less serious levels
-}  # end of the table
+}  
 
 RAW = Path("data/raw")  # folder for the downloaded files
 OUT = Path("data/processed")  # folder for the finished files
 COLUMNS = [  # the columns of the finished table, in order
-    "id", "title", "description", "app_version",  # what the defect is
-    "severity", "team", "duplicate_of", "created_at",  # what is known about it
-]  # end of the list
+    "id", "title", "description", "app_version",
+    "severity", "team", "duplicate_of", "created_at",  
+]  
 
 
 # FUNCTION clean_team: tidies a component name so it can be used as a team name.
@@ -136,7 +136,7 @@ def main():
     archive = zipfile.ZipFile(download(DEFECTS_URL, RAW / "eclipse_platform.zip"))  # download the zip file and open it
     text = io.TextIOWrapper(  # read the table inside the zip as text
         archive.open("eclipse_platform.csv"), encoding="utf-8", errors="replace"  # replace unreadable characters instead of stopping
-    )  # end of opening the table
+    )  
     severity_file = download(SEVERITY_URL, RAW / "severity.json")  # download the severity file
     severities = json.loads(severity_file.read_text())["severity"]  # read it and take the part called 'severity'
 
