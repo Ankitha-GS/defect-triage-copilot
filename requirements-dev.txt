@@ -1,6 +1,6 @@
--r requirements.txt
-pytest==9.2.0
-httpx2==2.18.2
-names==0.3.0
-playwright==1.63.0
-pip-audit==2.10.1
+-r requirements.txt  # everything in the other file, plus:
+pytest==9.2.0        # runs our tests
+httpx2==2.18.2       # sends test requests to the app
+names==0.3.0         # lists of first names, used to find people's names
+playwright==1.63.0   # controls a real browser for the full journey test
+pip-audit==2.10.1    # checks our tools for known security problems
