@@ -39,4 +39,7 @@ CREATE TABLE IF NOT EXISTS decisions (  -- what the person chose
 );  -- end of the table
 
 -- Where a past defect came from, such as "Eclipse 312235" or "Made up".
-ALTER TABLE defects ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '';  --
+ALTER TABLE defects ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '';  -- add this column if it is missing
+
+-- The similar earlier defects behind a severity or team suggestion.
+ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS evidence INTEGER[] NOT NULL DEFAULT '{}';  -- a list of defect ids; empty if none
