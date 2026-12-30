@@ -1,8 +1,8 @@
-fastapi==0.168.5
-uvicorn==0.58.0
-scikit-learn==1.10.0
-fastembed==0.10.0
-jinja2==3.1.6
-psycopg[binary]==3.3.11
-python-multipart==0.0.37
-prometheus-client==0.27.0
+fastapi==0.168.5           # receives requests and sends back answers
+uvicorn==0.58.0            # keeps FastAPI running and listening for visitors
+scikit-learn==1.10.0       # compares words (TF-IDF keyword search)
+fastembed==0.10.0          # runs the small language model, which compares meaning
+jinja2==3.1.6              # fills in the HTML pages
+psycopg[binary]==3.3.11    # lets Python talk to PostgreSQL
+python-multipart==0.0.37   # lets FastAPI accept forms and uploaded files
+prometheus-client==0.27.0  # counts usage for /metrics
