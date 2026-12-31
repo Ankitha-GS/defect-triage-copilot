@@ -53,6 +53,14 @@ def test_severity_and_team_come_from_similar_defects(shop):
     assert {d["title"] for d in team["similar"]} == {"Crash when paying", "App closes at checkout"}
 
 
+def test_the_page_asks_for_severity_before_team(shop):
+    with database.connect() as db:  # even when the team suggestion has the higher score
+        db.execute("UPDATE suggestions SET score = 0.5 WHERE type = 'severity'")
+        db.execute("UPDATE suggestions SET score = 0.9 WHERE type = 'team'")
+    page = shop.get("/review/5").text
+    assert page.index('id="step-severity"') < page.index('id="step-team"')
+
+
 def test_suggesting_does_not_change_the_defect(shop):
     assert get(shop)["severity"] is None
     assert get(shop)["team"] is None

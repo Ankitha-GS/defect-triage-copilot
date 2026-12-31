@@ -4,7 +4,7 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 
 ## Doing
 
-- [ ] README, checked from a clean copy
+(nothing now)
 
 ## To do
 
@@ -47,3 +47,4 @@ Move a task from To do, to Doing, to Done. Keep only one or two tasks in Doing.
 - [x] Security scan
 - [x] Known defects list
 - [x] Logs, metrics, health check and tested rollback
+- [x] README, checked from a clean copy

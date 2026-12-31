@@ -96,7 +96,7 @@
     {% endfor %}
   </details>
 
-  {% for suggestion in defect.suggestions if suggestion.type != "duplicate" %}
+  {% for suggestion in defect.suggestions | sort(attribute="type") if suggestion.type != "duplicate" %}
   {% set kind = suggestion.type %}
   <details class="step" id="step-{{ kind }}" {{ "open" if current == kind }}>
     {{ heading(kind, 3 if kind == "severity" else 4, "How serious?" if kind == "severity" else "Which team?",
